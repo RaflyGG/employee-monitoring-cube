@@ -420,19 +420,29 @@ export function AttendanceReportView({
                             return (
                               <li
                                 key={task.id}
-                                className={`flex items-start justify-between gap-2 border rounded-xl px-3 py-2 ${
+                                className={`flex items-start justify-between gap-2.5 border border-[#060057]/10 dark:border-white/10 rounded-xl px-3 py-2.5 transition-colors ${
                                   task.status === "COMPLETED"
-                                    ? sevStyle.completedCardClassName
-                                    : sevStyle.cardClassName
+                                    ? "bg-emerald-50/40 dark:bg-emerald-950/20"
+                                    : sevStyle.rowClassName
                                 }`}
                               >
-                                <span className="text-xs font-medium text-[#060057] dark:text-[#F6F8F1]">
-                                  {title}
-                                </span>
+                                <div className="flex items-start gap-2 min-w-0">
+                                  <span
+                                    className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
+                                      task.status === "COMPLETED"
+                                        ? "bg-emerald-500"
+                                        : sevStyle.dotClassName
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="text-xs font-medium text-[#060057] dark:text-[#F6F8F1] leading-snug">
+                                    {title}
+                                  </span>
+                                </div>
                                 <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1">
                                   <TaskStatusBadge status={task.status} />
                                   <span
-                                    className={`text-[9px] font-extrabold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
+                                    className={`text-[9px] font-bold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
                                   >
                                     {sevStyle.label}
                                   </span>

@@ -9,9 +9,6 @@ import {
   ChevronDown,
   ChevronUp,
   ListTodo,
-  CheckCircle2,
-  PlayCircle,
-  AlertCircle,
 } from "lucide-react";
 import { getAttendanceHistory } from "@/actions/attendance";
 import { parseTaskSeverity } from "@/lib/markdown-tasks";
@@ -382,24 +379,25 @@ export default function RiwayatPage() {
                           return (
                             <div
                               key={task.id}
-                              className={`flex items-start justify-between gap-2 p-2 rounded-lg border ${
+                              className={`flex items-start justify-between gap-2 p-2.5 rounded-xl border border-[#060057]/10 dark:border-white/10 transition-colors ${
                                 isTaskDone
-                                  ? sevStyle.completedCardClassName
-                                  : sevStyle.cardClassName
+                                  ? "bg-emerald-50/40 dark:bg-emerald-950/20"
+                                  : sevStyle.rowClassName
                               }`}
                             >
                               <div className="flex items-start gap-2 flex-1 min-w-0">
-                                <span className="mt-0.5 shrink-0">
-                                  {isTaskDone ? (
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                  ) : isTaskBlocked ? (
-                                    <AlertCircle className="h-3.5 w-3.5 text-[#C92121] dark:text-[#EF4444]" />
-                                  ) : (
-                                    <PlayCircle className="h-3.5 w-3.5 text-[#E9B501] dark:text-[#FCD34D]" />
-                                  )}
+                                <span className="mt-1 shrink-0 flex items-center gap-1.5">
+                                  <span
+                                    className={`h-2 w-2 rounded-full ${
+                                      isTaskDone
+                                        ? "bg-emerald-500"
+                                        : sevStyle.dotClassName
+                                    }`}
+                                    aria-hidden="true"
+                                  />
                                 </span>
                                 <span
-                                  className={`text-[11px] leading-tight break-words ${
+                                  className={`text-[11px] leading-snug break-words ${
                                     isTaskDone
                                       ? "line-through text-[#060057]/40 dark:text-[#F6F8F1]/40"
                                       : "text-[#060057] dark:text-[#F6F8F1] font-semibold"

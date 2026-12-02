@@ -263,7 +263,12 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#060057]/40 dark:text-[#F6F8F1]/40 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+                  aria-label={
+                    showPassword
+                      ? "Sembunyikan kata sandi"
+                      : "Tampilkan kata sandi"
+                  }
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-[#060057]/55 dark:text-[#F6F8F1]/55 hover:text-[#060057] dark:hover:text-[#F6F8F1] rounded-md"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -377,7 +382,12 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#060057]/40 dark:text-[#F6F8F1]/40 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+                  aria-label={
+                    showPassword
+                      ? "Sembunyikan kata sandi"
+                      : "Tampilkan kata sandi"
+                  }
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-[#060057]/55 dark:text-[#F6F8F1]/55 hover:text-[#060057] dark:hover:text-[#F6F8F1] rounded-md"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />

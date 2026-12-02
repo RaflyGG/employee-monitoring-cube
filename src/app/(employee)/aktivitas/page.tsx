@@ -3,12 +3,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
-  CheckSquare,
-  Square,
+  Check,
   Plus,
   RefreshCw,
   Trash2,
   AlertCircle,
+  AlertTriangle,
   Clock,
   ArrowRight,
   ListTodo,
@@ -44,7 +44,6 @@ export default function AktivitasPage() {
     useState<TaskStatus>("IN_PROGRESS");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Load tasks from backend
   const loadTasks = useCallback(async () => {
     try {
       const data = await getTodayTasks();
@@ -124,14 +123,12 @@ export default function AktivitasPage() {
     }
   };
 
-  // Create Task Handler
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     await submitTasks();
   };
 
-  // Toggle Task Completion
-  const handleToggleStatus = async (task: DailyTask) => {
+  const handleToggleComplete = async (task: DailyTask) => {
     const nextStatus: TaskStatus =
       task.status === "COMPLETED" ? "IN_PROGRESS" : "COMPLETED";
 
@@ -146,20 +143,21 @@ export default function AktivitasPage() {
     }
   };
 
-  // Change status to specific
-  const handleChangeStatus = async (taskId: string, newStatus: TaskStatus) => {
+  const handleToggleBlocked = async (task: DailyTask) => {
+    const nextStatus: TaskStatus =
+      task.status === "BLOCKED" ? "IN_PROGRESS" : "BLOCKED";
+
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
+      prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t))
     );
 
-    const result = await updateTaskStatusAction(taskId, newStatus);
+    const result = await updateTaskStatusAction(task.id, nextStatus);
     if (result.error) {
       setActionError(result.error);
       loadTasks();
     }
   };
 
-  // Delete Task Handler
   const handleDeleteTask = async (taskId: string) => {
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
 
@@ -171,14 +169,16 @@ export default function AktivitasPage() {
   };
 
   // Counters
+  const totalCount = tasks.length;
   const completedCount = tasks.filter((t) => t.status === "COMPLETED").length;
-  const inProgressCount = tasks.filter((t) => t.status === "IN_PROGRESS").length;
   const blockedCount = tasks.filter((t) => t.status === "BLOCKED").length;
+  const progressPercent =
+    totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-4">
       {/* Header & Refresh */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-base font-extrabold text-[#060057] dark:text-[#F6F8F1] tracking-tight">
             Aktivitas Hari Ini
@@ -192,11 +192,13 @@ export default function AktivitasPage() {
           onClick={handleManualRefresh}
           disabled={isRefreshing || isLoading}
           aria-label="Refresh Data"
-          className="p-2 rounded-xl bg-white dark:bg-[#141926] border border-[#060057]/15 dark:border-white/10 text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] disabled:opacity-50 transition-colors"
+          className="h-9 w-9 rounded-xl bg-white dark:bg-[#141926] border border-[#060057]/12 dark:border-white/10 text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] disabled:opacity-50 flex items-center justify-center transition-colors"
         >
           <RefreshCw
             className={`h-4 w-4 ${
-              isRefreshing ? "animate-spin text-[#D74D0D] dark:text-[#FF6B2B]" : ""
+              isRefreshing
+                ? "animate-spin text-[#D74D0D] dark:text-[#FF6B2B]"
+                : ""
             }`}
           />
         </button>
@@ -212,7 +214,7 @@ export default function AktivitasPage() {
 
       {/* State: User has NOT clocked in today */}
       {!isLoading && !hasClockedInToday && (
-        <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-6 text-center shadow-xs flex flex-col items-center gap-3 transition-colors duration-150">
+        <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-6 text-center flex flex-col items-center gap-3 transition-colors duration-150">
           <div className="h-12 w-12 rounded-2xl bg-[#E9B501]/20 dark:bg-[#E9B501]/15 border border-[#E9B501]/40 dark:border-[#E9B501]/30 flex items-center justify-center text-[#D74D0D] dark:text-[#FF6B2B]">
             <Clock className="h-6 w-6" />
           </div>
@@ -227,7 +229,7 @@ export default function AktivitasPage() {
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.99] text-white text-xs font-bold rounded-xl transition shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.99] text-white text-xs font-bold rounded-xl transition"
           >
             <span>Ke Halaman Absen</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -238,66 +240,28 @@ export default function AktivitasPage() {
       {/* Main Flow: User has clocked in */}
       {(!isLoading && hasClockedInToday) || isLoading ? (
         <>
-          {/* Mini Task Stats Counter */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="bg-white dark:bg-[#141926] p-2.5 rounded-xl border border-[#060057]/10 dark:border-white/10 shadow-xs flex items-center gap-2 transition-colors duration-150">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#E9B501] dark:bg-[#FCD34D] shrink-0" />
-              <div className="flex flex-col">
-                <span className="text-[10px] text-[#060057]/55 dark:text-[#F6F8F1]/55 font-medium">
-                  Dalam Proses
-                </span>
-                <span className="text-xs font-extrabold text-[#060057] dark:text-[#F6F8F1]">
-                  {inProgressCount} Tugas
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-[#141926] p-2.5 rounded-xl border border-[#060057]/10 dark:border-white/10 shadow-xs flex items-center gap-2 transition-colors duration-150">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
-              <div className="flex flex-col">
-                <span className="text-[10px] text-[#060057]/55 dark:text-[#F6F8F1]/55 font-medium">
-                  Selesai
-                </span>
-                <span className="text-xs font-extrabold text-[#060057] dark:text-[#F6F8F1]">
-                  {completedCount} Tugas
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-[#141926] p-2.5 rounded-xl border border-[#060057]/10 dark:border-white/10 shadow-xs flex items-center gap-2 transition-colors duration-150">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#C92121] dark:bg-[#EF4444] shrink-0" />
-              <div className="flex flex-col">
-                <span className="text-[10px] text-[#060057]/55 dark:text-[#F6F8F1]/55 font-medium">
-                  Terkendala
-                </span>
-                <span className="text-xs font-extrabold text-[#060057] dark:text-[#F6F8F1]">
-                  {blockedCount} Tugas
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* New Task Input Card */}
-          <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs transition-colors duration-150">
+          {/* New Task Composer */}
+          <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 transition-colors duration-150">
             <form onSubmit={handleCreateTask} className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="new-task-desc"
                   className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
                 >
-                  Tambah Pekerjaan / Tugas Baru
+                  Tambah Pekerjaan
                 </label>
 
                 {isOverLimit ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444]">
-                    {parsedTasks.length}/{MAX_BULK_TASKS} tugas (maks {MAX_BULK_TASKS})
+                    {parsedTasks.length}/{MAX_BULK_TASKS} tugas (maks{" "}
+                    {MAX_BULK_TASKS})
                   </span>
                 ) : parsedTasks.length > 1 ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D74D0D]/10 dark:bg-[#FF6B2B]/15 text-[#D74D0D] dark:text-[#FF6B2B]">
                     {parsedTasks.length} tugas terdeteksi
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#060057]/45 dark:text-[#F6F8F1]/45">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#060057]/50 dark:text-[#F6F8F1]/50">
                     <FileText className="h-3 w-3" />
                     Bisa paste list .md
                   </span>
@@ -323,34 +287,39 @@ export default function AktivitasPage() {
                   "Ketik tugas atau paste list .md (level: [c], [h], [m], [l]):\n- [ ] [h] Integrasi halaman laporan\n- [x] [m] Fix bug login"
                 }
                 required
-                className="w-full text-sm p-3 border border-[#060057]/15 dark:border-white/10 rounded-xl bg-[#F6F8F1]/40 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/20 focus:border-[#D74D0D] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/35 dark:placeholder:text-[#F6F8F1]/30 transition"
+                className="w-full text-sm p-3 border border-[#060057]/12 dark:border-white/10 rounded-xl bg-[#F6F8F1]/45 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:border-[#D74D0D] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/40 dark:placeholder:text-[#F6F8F1]/35 transition"
               />
 
               {isOverLimit ? (
                 <p className="text-[11px] font-medium text-[#C92121] dark:text-[#EF4444]">
-                  Maksimal {MAX_BULK_TASKS} tugas dalam sekali simpan. Kurangi beberapa baris terlebih dahulu.
+                  Maksimal {MAX_BULK_TASKS} tugas dalam sekali simpan. Kurangi
+                  beberapa baris terlebih dahulu.
                 </p>
               ) : parsedSummary ? (
                 <p className="text-[11px] font-medium text-[#060057]/60 dark:text-[#F6F8F1]/60">
                   Rincian: {parsedSummary}
                 </p>
               ) : parsedTasks.length === 1 ? (
-                <div className="flex items-center justify-between gap-2 text-[11px] text-[#060057]/55 dark:text-[#F6F8F1]/55">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#060057]/60 dark:text-[#F6F8F1]/60">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <span>Level:</span>
-                    <TaskSeverityBadge severity={parsedTasks[0].severity} compact />
+                    <TaskSeverityBadge
+                      severity={parsedTasks[0].severity}
+                      compact
+                    />
                   </span>
-                  <span className="text-[10px]">
-                    Kode: [c] [h] [m] [l]
-                  </span>
+                  <span className="text-[10px]">Kode: [c] [h] [m] [l]</span>
                 </div>
               ) : (
-                <p className="text-[10px] text-[#060057]/45 dark:text-[#F6F8F1]/45">
-                  Kode level: <code className="font-bold">[c]</code> Kritikal (default) • <code className="font-bold">[h]</code> High • <code className="font-bold">[m]</code> Medium • <code className="font-bold">[l]</code> Low
+                <p className="text-[10px] text-[#060057]/50 dark:text-[#F6F8F1]/50">
+                  Kode level: <code className="font-bold">[c]</code> Kritikal
+                  (default) • <code className="font-bold">[h]</code> High •{" "}
+                  <code className="font-bold">[m]</code> Medium •{" "}
+                  <code className="font-bold">[l]</code> Low
                 </p>
               )}
 
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 pt-0.5">
                 <div className="flex items-center gap-1.5 text-xs">
                   <span className="text-[11px] text-[#060057]/60 dark:text-[#F6F8F1]/60 font-semibold">
                     Status default:
@@ -360,7 +329,7 @@ export default function AktivitasPage() {
                     onChange={(e) =>
                       setSelectedStatus(e.target.value as TaskStatus)
                     }
-                    className="text-xs font-semibold py-1.5 px-2.5 border border-[#060057]/15 dark:border-white/10 rounded-lg bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057] dark:text-[#F6F8F1] focus:outline-none"
+                    className="text-xs font-semibold py-1.5 px-2.5 border border-[#060057]/12 dark:border-white/10 rounded-lg bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057] dark:text-[#F6F8F1]"
                   >
                     <option value="IN_PROGRESS">Dalam Proses</option>
                     <option value="COMPLETED">Selesai</option>
@@ -373,7 +342,7 @@ export default function AktivitasPage() {
                   disabled={
                     isSubmitting || parsedTasks.length === 0 || isOverLimit
                   }
-                  className="h-10 px-4 bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-xs shadow-[#D74D0D]/20 transition"
+                  className="h-9 px-4 bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition"
                 >
                   {isSubmitting ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -392,145 +361,174 @@ export default function AktivitasPage() {
             </form>
           </section>
 
-          {/* Task List */}
-          {isLoading ? (
-            <div className="flex flex-col gap-2.5 animate-pulse">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-2.5 flex-1">
-                    <div className="h-5 w-5 rounded-md bg-[#060057]/10 dark:bg-white/10 shrink-0" />
-                    <div className="h-4 w-44 bg-[#060057]/10 dark:bg-white/10 rounded-md" />
-                  </div>
-                  <div className="h-5 w-16 rounded-full bg-[#060057]/5 dark:bg-white/5" />
+          {/* Unified Task Sheet (Linear / Things 3 style) */}
+          <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl overflow-hidden transition-colors duration-150">
+            {/* Compact Progress Header */}
+            <div className="px-4 py-3 border-b border-[#060057]/[0.07] dark:border-white/[0.07]">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-bold text-[#060057] dark:text-[#F6F8F1]">
+                  <span>Daftar Tugas</span>
+                  {!isLoading && totalCount > 0 && (
+                    <span className="font-mono tabular-nums text-[11px] font-semibold text-[#060057]/55 dark:text-[#F6F8F1]/55">
+                      {completedCount}/{totalCount} selesai
+                    </span>
+                  )}
                 </div>
-              ))}
-            </div>
-          ) : tasks.length === 0 ? (
-            <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-8 text-center shadow-xs flex flex-col items-center">
-              <ListTodo className="h-8 w-8 text-[#060057]/25 dark:text-[#F6F8F1]/25 mb-2" />
-              <p className="text-sm font-bold text-[#060057] dark:text-[#F6F8F1]">
-                Belum Ada Tugas
-              </p>
-              <p className="text-xs text-[#060057]/50 dark:text-[#F6F8F1]/50 mt-1 max-w-[240px]">
-                Mulai hari kerja Anda dengan menambahkan rencana tugas di atas.
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {tasks.map((task) => {
-                const isCompleted = task.status === "COMPLETED";
-                const { severity, title } = parseTaskSeverity(
-                  task.task_description
-                );
-                const sevStyle = getSeverityStyle(severity);
+                {!isLoading && blockedCount > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C92121] dark:text-[#F87171] tabular-nums">
+                    <AlertTriangle className="h-3 w-3" />
+                    {blockedCount} terkendala
+                  </span>
+                )}
+              </div>
 
-                return (
+              {!isLoading && totalCount > 0 && (
+                <div
+                  className="mt-2 h-1 w-full rounded-full bg-[#060057]/[0.07] dark:bg-white/[0.08] overflow-hidden"
+                  role="progressbar"
+                  aria-valuenow={progressPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Progres penyelesaian tugas harian"
+                >
                   <div
-                    key={task.id}
-                    className={`border rounded-2xl p-3.5 shadow-xs flex items-start justify-between gap-3 transition-all ${
-                      isCompleted
-                        ? sevStyle.completedCardClassName
-                        : sevStyle.cardClassName
-                    }`}
+                    className="h-full rounded-full bg-emerald-500 dark:bg-emerald-400 transition-all duration-300 ease-out"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Sheet Body */}
+            {isLoading ? (
+              <div className="divide-y divide-[#060057]/[0.07] dark:divide-white/[0.07] animate-pulse">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="px-4 py-3.5 flex items-center justify-between gap-3"
                   >
-                    {/* Left: Checkbox Toggle & Description */}
-                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(task)}
-                        aria-label="Toggle Selesai"
-                        className="mt-0.5 text-[#060057]/30 dark:text-[#F6F8F1]/30 hover:text-[#D74D0D] dark:hover:text-[#FF6B2B] transition shrink-0"
-                      >
-                        {isCompleted ? (
-                          <CheckSquare className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                        ) : (
-                          <Square className="h-5 w-5 text-[#060057]/25 dark:text-[#F6F8F1]/25 hover:text-[#060057]/50 dark:hover:text-[#F6F8F1]/50" />
-                        )}
-                      </button>
+                    <div className="flex items-center gap-3 flex-1">
+                      <div className="h-5 w-5 rounded-full bg-[#060057]/10 dark:bg-white/10 shrink-0" />
+                      <div className="h-4 w-48 bg-[#060057]/10 dark:bg-white/10 rounded-md" />
+                    </div>
+                    <div className="h-3 w-12 rounded bg-[#060057]/5 dark:bg-white/5" />
+                  </div>
+                ))}
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className="px-6 py-10 text-center flex flex-col items-center">
+                <ListTodo className="h-7 w-7 text-[#060057]/25 dark:text-[#F6F8F1]/25 mb-2" />
+                <p className="text-sm font-bold text-[#060057] dark:text-[#F6F8F1]">
+                  Belum Ada Tugas
+                </p>
+                <p className="text-xs text-[#060057]/55 dark:text-[#F6F8F1]/55 mt-1 max-w-[240px]">
+                  Tulis tugas pertama atau paste daftar Markdown Anda di atas.
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-[#060057]/[0.07] dark:divide-white/[0.07]">
+                {tasks.map((task) => {
+                  const isCompleted = task.status === "COMPLETED";
+                  const isBlocked = task.status === "BLOCKED";
+                  const { severity, title } = parseTaskSeverity(
+                    task.task_description
+                  );
+                  const sevStyle = getSeverityStyle(severity);
 
-                      <div className="flex flex-col flex-1 min-w-0">
-                        <span
-                          className={`text-sm leading-snug break-words ${
+                  return (
+                    <li
+                      key={task.id}
+                      className={`px-4 py-3.5 flex items-start justify-between gap-3 transition-colors ${
+                        isCompleted
+                          ? "bg-emerald-50/40 dark:bg-emerald-950/20"
+                          : sevStyle.rowClassName
+                      }`}
+                    >
+                      {/* Left: Circular Severity Checkbox + Task Title */}
+                      <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleComplete(task)}
+                          aria-label={
                             isCompleted
-                              ? "line-through text-[#060057]/40 dark:text-[#F6F8F1]/40"
-                              : "text-[#060057] dark:text-[#F6F8F1] font-semibold"
-                          }`}
+                              ? `Tandai "${title}" belum selesai`
+                              : `Tandai "${title}" selesai`
+                          }
+                          title={`Level: ${sevStyle.label}`}
+                          className="-ml-1.5 -mt-1 min-h-[32px] min-w-[32px] flex items-center justify-center rounded-full shrink-0 transition-transform active:scale-90"
                         >
-                          {title}
-                        </span>
-
-                        {/* Status Switcher Chips */}
-                        <div className="flex items-center gap-1.5 mt-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleChangeStatus(task.id, "IN_PROGRESS")
-                            }
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full transition ${
-                              task.status === "IN_PROGRESS"
-                                ? "bg-[#E9B501]/25 dark:bg-[#E9B501]/15 text-[#7d6000] dark:text-[#FCD34D] border border-[#E9B501]/50 dark:border-[#E9B501]/30"
-                                : "text-[#060057]/40 dark:text-[#F6F8F1]/40 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+                          <span
+                            className={`h-5 w-5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                              isCompleted
+                                ? "bg-emerald-500 dark:bg-emerald-500 border-emerald-500 text-white"
+                                : sevStyle.checkboxClassName
                             }`}
                           >
-                            Proses
-                          </button>
+                            {isCompleted && (
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            )}
+                          </span>
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleChangeStatus(task.id, "COMPLETED")
-                            }
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full transition ${
-                              task.status === "COMPLETED"
-                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                                : "text-[#060057]/40 dark:text-[#F6F8F1]/40 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+                        <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+                          <span
+                            className={`text-sm leading-snug break-words ${
+                              isCompleted
+                                ? "line-through text-[#060057]/40 dark:text-[#F6F8F1]/40 font-normal"
+                                : "text-[#060057] dark:text-[#F6F8F1] font-semibold"
                             }`}
                           >
-                            Selesai
-                          </button>
+                            {title}
+                          </span>
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleChangeStatus(task.id, "BLOCKED")
-                            }
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full transition ${
-                              task.status === "BLOCKED"
-                                ? "bg-[#C92121]/15 dark:bg-[#EF4444]/20 text-[#C92121] dark:text-[#EF4444] border border-[#C92121]/30 dark:border-[#EF4444]/30"
-                                : "text-[#060057]/40 dark:text-[#F6F8F1]/40 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
-                            }`}
-                          >
-                            Terkendala
-                          </button>
+                          {/* Quiet Secondary Action: Single Blocker Toggle */}
+                          {!isCompleted && (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBlocked(task)}
+                                aria-pressed={isBlocked}
+                                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md transition-colors ${
+                                  isBlocked
+                                    ? "bg-[#C92121]/12 dark:bg-[#EF4444]/20 text-[#C92121] dark:text-[#F87171]"
+                                    : "text-[#060057]/45 dark:text-[#F6F8F1]/45 hover:text-[#C92121] dark:hover:text-[#F87171] hover:bg-[#C92121]/5 dark:hover:bg-[#EF4444]/10 -ml-2"
+                                }`}
+                              >
+                                <AlertTriangle className="h-3 w-3" />
+                                <span>
+                                  {isBlocked
+                                    ? "Terkendala"
+                                    : "Tandai terkendala"}
+                                </span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
 
-                    {/* Right: Delete Action & Bottom-Right Severity Label */}
-                    <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTask(task.id)}
-                        aria-label="Hapus Tugas"
-                        className="p-1 text-[#060057]/25 dark:text-[#F6F8F1]/25 hover:text-[#C92121] dark:hover:text-[#EF4444] transition shrink-0"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {/* Right: Delete Action & 50%-Transparent Severity Label */}
+                      <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTask(task.id)}
+                          aria-label={`Hapus tugas "${title}"`}
+                          className="-mr-1.5 -mt-1 p-1.5 min-h-[30px] min-w-[30px] rounded-lg flex items-center justify-center text-[#060057]/35 dark:text-[#F6F8F1]/35 hover:text-[#C92121] dark:hover:text-[#EF4444] hover:bg-[#C92121]/10 dark:hover:bg-[#EF4444]/15 transition-colors shrink-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
 
-                      <span
-                        className={`text-[10px] font-extrabold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
-                      >
-                        {sevStyle.label}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
+                        >
+                          {sevStyle.label}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </>
       ) : null}
     </div>

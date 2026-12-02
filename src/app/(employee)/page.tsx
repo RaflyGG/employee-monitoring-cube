@@ -258,7 +258,7 @@ export default function AttendancePage() {
             {currentDate || "Memuat tanggal..."}
           </p>
           <div className="my-2 flex items-center justify-center gap-2">
-            <span className="font-mono text-4xl font-black tracking-tight text-[#060057] dark:text-[#F6F8F1]">
+            <span className="font-mono tabular-nums text-4xl font-black tracking-tight text-[#060057] dark:text-[#F6F8F1]">
               {currentTime || "--:--:--"}
             </span>
             <span className="text-xs font-bold text-[#060057] dark:text-[#FCD34D] bg-[#E9B501]/25 dark:bg-[#E9B501]/20 px-2 py-0.5 rounded-md border border-[#E9B501]/50 dark:border-[#E9B501]/30">

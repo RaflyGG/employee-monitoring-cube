@@ -22,6 +22,7 @@ export function BottomNav() {
 
   return (
     <nav
+      aria-label="Navigasi Utama"
       className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 dark:bg-[#141926]/95 backdrop-blur-md border-t border-[#060057]/10 dark:border-white/10 px-6 pt-2 z-40 shadow-xs transition-colors duration-150"
       style={{
         paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0.75rem))",
@@ -41,10 +42,11 @@ export function BottomNav() {
               href={item.href}
               prefetch={true}
               scroll={false}
-              className={`flex flex-col items-center justify-center gap-1 min-w-[64px] py-1 transition-all active:scale-95 ${
+              aria-current={isActive ? "page" : undefined}
+              className={`flex flex-col items-center justify-center gap-1 min-w-[64px] min-h-[44px] py-1 rounded-xl transition-all active:scale-95 ${
                 isActive
                   ? "text-[#D74D0D] dark:text-[#FF6B2B] font-bold"
-                  : "text-[#060057]/45 dark:text-[#F6F8F1]/45 hover:text-[#060057]/80 dark:hover:text-[#F6F8F1]/80 font-medium"
+                  : "text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:text-[#060057] dark:hover:text-[#F6F8F1] font-medium"
               }`}
             >
               <div className="relative">
