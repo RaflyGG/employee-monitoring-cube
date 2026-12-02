@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import type { Profile } from "@/types/database";
@@ -21,6 +22,15 @@ function handleAuthErrorMessage(message: string): string {
   }
   if (message.includes("User already registered")) {
     return "Email ini sudah terdaftar. Silakan langsung login pada tab Masuk.";
+  }
+  if (message.includes("New password should be different")) {
+    return "Kata sandi baru harus berbeda dari kata sandi sebelumnya.";
+  }
+  if (
+    message.toLowerCase().includes("rate limit") ||
+    message.includes("For security purposes")
+  ) {
+    return "Terlalu banyak permintaan. Tunggu beberapa saat sebelum mencoba lagi.";
   }
   if (message.includes("fetch failed")) {
     return "Koneksi ke Supabase terputus (fetch failed). Periksa koneksi internet Anda atau coba restart server 'npm run dev'.";
@@ -164,6 +174,107 @@ export async function registerAction(
     return {
       error: handleAuthErrorMessage(msg),
     };
+  }
+}
+
+/**
+ * Send password reset email via Supabase Auth
+ */
+export async function forgotPasswordAction(
+  prevState: AuthState | null,
+  formData: FormData
+): Promise<AuthState> {
+  const email = (formData.get("email") as string)?.trim();
+
+  if (!email) {
+    return { error: "Masukkan alamat email perusahaan Anda." };
+  }
+
+  try {
+    const headerList = await headers();
+    const originHeader = headerList.get("origin");
+    const host = headerList.get("x-forwarded-host") || headerList.get("host");
+    const proto = headerList.get("x-forwarded-proto") || "http";
+    const origin =
+      originHeader ||
+      (host ? `${proto}://${host}` : process.env.NEXT_PUBLIC_SITE_URL) ||
+      "http://localhost:3000";
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(
+        "/reset-password?mode=recovery"
+      )}`,
+    });
+
+    if (error) {
+      return { error: handleAuthErrorMessage(error.message) };
+    }
+
+    return {
+      success: true,
+      message:
+        "Jika email terdaftar, link reset kata sandi telah dikirim. Silakan cek kotak masuk atau folder spam Anda.",
+    };
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error ? err.message : "Gagal menghubungi server Supabase.";
+    return { error: handleAuthErrorMessage(msg) };
+  }
+}
+
+/**
+ * Update password for authenticated user (either logged in or via recovery link)
+ */
+export async function updatePasswordAction(
+  prevState: AuthState | null,
+  formData: FormData
+): Promise<AuthState> {
+  const newPassword = formData.get("password") as string;
+  const confirmPassword = formData.get("confirm_password") as string;
+
+  if (!newPassword || !confirmPassword) {
+    return { error: "Kata sandi baru dan konfirmasi wajib diisi." };
+  }
+
+  if (newPassword.length < 6) {
+    return { error: "Kata sandi minimal 6 karakter." };
+  }
+
+  if (newPassword !== confirmPassword) {
+    return { error: "Konfirmasi kata sandi tidak cocok." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return {
+        error:
+          "Sesi reset tidak valid atau sudah kedaluwarsa. Silakan minta link reset baru.",
+      };
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (error) {
+      return { error: handleAuthErrorMessage(error.message) };
+    }
+
+    revalidatePath("/", "layout");
+    return {
+      success: true,
+      message: "Kata sandi berhasil diperbarui! Anda sudah bisa menggunakan kata sandi baru.",
+    };
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error ? err.message : "Gagal memperbarui kata sandi.";
+    return { error: handleAuthErrorMessage(msg) };
   }
 }
 

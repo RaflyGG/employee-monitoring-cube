@@ -8,13 +8,14 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isLoginPage = pathname === "/login";
+  const isAuthCallback = pathname.startsWith("/auth/callback");
   const isPublicAsset =
     pathname.startsWith("/_next") ||
     pathname.includes(".") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json";
 
-  if (isPublicAsset) {
+  if (isPublicAsset || isAuthCallback) {
     return supabaseResponse;
   }
 

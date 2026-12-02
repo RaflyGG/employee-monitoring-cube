@@ -1,14 +1,28 @@
 "use client";
 
-import { useState, useActionState } from "react";
+import { useState, useEffect, useActionState } from "react";
 import Image from "next/image";
-import { loginAction, registerAction, type AuthState } from "@/actions/auth";
-import { Eye, EyeOff, LogIn, UserPlus, AlertCircle } from "lucide-react";
+import {
+  loginAction,
+  registerAction,
+  forgotPasswordAction,
+  type AuthState,
+} from "@/actions/auth";
+import {
+  Eye,
+  EyeOff,
+  LogIn,
+  UserPlus,
+  AlertCircle,
+  Mail,
+  ArrowLeft,
+} from "lucide-react";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   const [loginState, loginFormAction, isLoginPending] = useActionState<
     AuthState,
@@ -20,9 +34,34 @@ export default function LoginPage() {
     FormData
   >(registerAction, {});
 
+  const [forgotState, forgotFormAction, isForgotPending] = useActionState<
+    AuthState,
+    FormData
+  >(forgotPasswordAction, {});
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "reset_expired") {
+      queueMicrotask(() =>
+        setUrlError(
+          "Link reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan minta link baru."
+        )
+      );
+    }
+  }, []);
+
   const activeError =
-    mode === "login" ? loginState?.error : registerState?.error;
-  const isPending = mode === "login" ? isLoginPending : isRegisterPending;
+    mode === "login"
+      ? loginState?.error || urlError
+      : mode === "register"
+      ? registerState?.error
+      : forgotState?.error;
+  const isPending =
+    mode === "login"
+      ? isLoginPending
+      : mode === "register"
+      ? isRegisterPending
+      : isForgotPending;
 
   return (
     <div className="min-h-screen bg-[#ECEFE5] dark:bg-[#06080F] flex flex-col justify-center relative p-3 sm:p-4 transition-colors duration-150">
@@ -54,30 +93,38 @@ export default function LoginPage() {
         </div>
 
         {/* Tab Switcher: Login vs Register */}
-        <div className="flex bg-[#F6F8F1] dark:bg-[#0B0E17] p-1 rounded-xl mb-6 border border-[#060057]/10 dark:border-white/10">
-          <button
-            type="button"
-            onClick={() => setMode("login")}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-              mode === "login"
-                ? "bg-white dark:bg-[#1B2234] text-[#060057] dark:text-[#F6F8F1] shadow-xs"
-                : "text-[#060057]/50 dark:text-[#F6F8F1]/50 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
-            }`}
-          >
-            Masuk (Login)
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("register")}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-              mode === "register"
-                ? "bg-white dark:bg-[#1B2234] text-[#D74D0D] dark:text-[#FF6B2B] shadow-xs"
-                : "text-[#060057]/50 dark:text-[#F6F8F1]/50 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
-            }`}
-          >
-            Daftar Akun
-          </button>
-        </div>
+        {mode !== "forgot" && (
+          <div className="flex bg-[#F6F8F1] dark:bg-[#0B0E17] p-1 rounded-xl mb-6 border border-[#060057]/10 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => {
+                setUrlError(null);
+                setMode("login");
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                mode === "login"
+                  ? "bg-white dark:bg-[#1B2234] text-[#060057] dark:text-[#F6F8F1] shadow-xs"
+                  : "text-[#060057]/50 dark:text-[#F6F8F1]/50 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+              }`}
+            >
+              Masuk (Login)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUrlError(null);
+                setMode("register");
+              }}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                mode === "register"
+                  ? "bg-white dark:bg-[#1B2234] text-[#D74D0D] dark:text-[#FF6B2B] shadow-xs"
+                  : "text-[#060057]/50 dark:text-[#F6F8F1]/50 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+              }`}
+            >
+              Daftar Akun
+            </button>
+          </div>
+        )}
 
         {/* Error Alert */}
         {activeError && (
@@ -87,8 +134,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Success Alert */}
-        {registerState?.success && registerState?.message && (
+        {/* Success Alert (Register) */}
+        {mode === "register" && registerState?.success && registerState?.message && (
           <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 flex flex-col gap-2 text-emerald-900 dark:text-emerald-200 text-xs">
             <span className="font-semibold">{registerState.message}</span>
             <button
@@ -101,8 +148,80 @@ export default function LoginPage() {
           </div>
         )}
 
+        {/* Success Alert (Forgot Password) */}
+        {mode === "forgot" && forgotState?.success && forgotState?.message && (
+          <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 flex flex-col gap-2 text-emerald-900 dark:text-emerald-200 text-xs">
+            <span className="font-semibold leading-relaxed">
+              {forgotState.message}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className="self-start text-[11px] font-bold text-emerald-800 dark:text-emerald-300 underline"
+            >
+              &larr; Kembali ke Halaman Masuk
+            </button>
+          </div>
+        )}
+
         {/* Form Container */}
-        {mode === "login" ? (
+        {mode === "forgot" ? (
+          <form action={forgotFormAction} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setUrlError(null);
+                  setMode("login");
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:text-[#D74D0D] dark:hover:text-[#FF6B2B] self-start mb-1 transition-colors"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Kembali ke Masuk</span>
+              </button>
+              <h2 className="text-sm font-extrabold text-[#060057] dark:text-[#F6F8F1]">
+                Lupa Kata Sandi?
+              </h2>
+              <p className="text-xs text-[#060057]/60 dark:text-[#F6F8F1]/60 leading-relaxed">
+                Masukkan email perusahaan yang terdaftar. Kami akan mengirimkan
+                link untuk mengatur ulang kata sandi Anda.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="forgot-email"
+                className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
+              >
+                Email Perusahaan
+              </label>
+              <input
+                id="forgot-email"
+                name="email"
+                type="email"
+                required
+                placeholder="nama@perusahaan.com"
+                autoComplete="email"
+                className="w-full text-sm h-12 px-3.5 border border-[#060057]/15 dark:border-white/10 rounded-xl bg-[#F6F8F1]/40 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/20 focus:border-[#D74D0D] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/35 dark:placeholder:text-[#F6F8F1]/30 transition"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isPending}
+              className="mt-1 w-full h-13 min-h-[52px] bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm shadow-[#D74D0D]/20 transition-all"
+            >
+              {isPending ? (
+                <span>Mengirim Link...</span>
+              ) : (
+                <>
+                  <Mail className="h-4 w-4" />
+                  <span>Kirim Link Reset Password</span>
+                </>
+              )}
+            </button>
+          </form>
+        ) : mode === "login" ? (
           <form action={loginFormAction} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label
@@ -123,12 +242,14 @@ export default function LoginPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="login-password"
-                className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
-              >
-                Kata Sandi (Password)
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-password"
+                  className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
+                >
+                  Kata Sandi (Password)
+                </label>
+              </div>
               <div className="relative">
                 <input
                   id="login-password"
@@ -151,6 +272,21 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+            </div>
+
+            <div>
+
+                                <button
+                  type="button"
+                  onClick={() => {
+                    setUrlError(null);
+                    setMode("forgot");
+                  }}
+                  className="text-[11px] font-bold text-[#D74D0D] dark:text-[#FF6B2B] hover:underline"
+                >
+                  Lupa password?
+                </button>
+
             </div>
 
             <button

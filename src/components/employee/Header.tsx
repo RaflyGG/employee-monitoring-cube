@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LogOut, Loader2, Shield } from "lucide-react";
+import { LogOut, Loader2, Shield, KeyRound } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
@@ -65,9 +65,17 @@ export function Header({
           </div>
         </div>
 
-        {/* Actions: Theme Toggle, Admin Shortcut & Logout */}
+        {/* Actions: Theme Toggle, Change Password, Admin Shortcut & Logout */}
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
+          <Link
+            href="/reset-password"
+            aria-label="Ganti Password"
+            title="Ganti Password"
+            className="h-9 w-9 rounded-xl border border-[#060057]/15 dark:border-white/10 flex items-center justify-center text-[#060057]/60 dark:text-[#F6F8F1]/70 hover:text-[#D74D0D] dark:hover:text-[#FF6B2B] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] transition-colors"
+          >
+            <KeyRound className="h-4 w-4" />
+          </Link>
           {isAdmin && (
             <Link
               href="/admin"

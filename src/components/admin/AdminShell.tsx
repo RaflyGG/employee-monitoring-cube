@@ -10,6 +10,7 @@ import {
   Users,
   MapPin,
   Smartphone,
+  KeyRound,
   LogOut,
   Loader2,
 } from "lucide-react";
@@ -106,6 +107,13 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
           <div className="flex flex-col gap-1.5">
             <ThemeToggle className="w-full justify-center" showLabel />
             <Link
+              href="/reset-password"
+              className="w-full py-2 px-3 rounded-xl border border-[#060057]/15 dark:border-white/10 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] flex items-center justify-center gap-2 transition-colors"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-[#060057]/60 dark:text-[#F6F8F1]/70" />
+              <span>Ganti Password</span>
+            </Link>
+            <Link
               href="/"
               className="w-full py-2 px-3 rounded-xl border border-[#060057]/15 dark:border-white/10 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] flex items-center justify-center gap-2 transition-colors"
             >
@@ -157,6 +165,14 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
 
           <div className="flex items-center gap-1.5">
             <ThemeToggle />
+            <Link
+              href="/reset-password"
+              aria-label="Ganti Password"
+              title="Ganti Password"
+              className="h-9 w-9 rounded-lg border border-[#060057]/15 dark:border-white/10 flex items-center justify-center text-[#060057]/60 dark:text-[#F6F8F1]/70 hover:text-[#D74D0D] dark:hover:text-[#FF6B2B] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234]"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+            </Link>
             <Link
               href="/"
               className="h-9 px-2 rounded-lg border border-[#060057]/15 dark:border-white/10 text-[11px] font-bold text-[#060057] dark:text-[#F6F8F1] flex items-center gap-1 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234]"
