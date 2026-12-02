@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   CheckSquare,
@@ -12,13 +12,15 @@ import {
   Clock,
   ArrowRight,
   ListTodo,
+  FileText,
 } from "lucide-react";
 import {
   getTodayTasks,
-  createTaskAction,
+  createBulkTasksAction,
   updateTaskStatusAction,
   deleteTaskAction,
 } from "@/actions/tasks";
+import { MAX_BULK_TASKS, parseMarkdownTasks } from "@/lib/markdown-tasks";
 import type { DailyTask, TaskStatus } from "@/types/database";
 
 export default function AktivitasPage() {
@@ -62,17 +64,32 @@ export default function AktivitasPage() {
     });
   }, [loadTasks]);
 
-  // Create Task Handler
-  const handleCreateTask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!taskInput.trim()) return;
+  const parsedTasks = useMemo(
+    () => parseMarkdownTasks(taskInput, selectedStatus),
+    [taskInput, selectedStatus]
+  );
+  const isOverLimit = parsedTasks.length > MAX_BULK_TASKS;
+
+  const parsedSummary = useMemo(() => {
+    if (parsedTasks.length <= 1) return null;
+    const parts: string[] = [];
+    const inProg = parsedTasks.filter((t) => t.status === "IN_PROGRESS").length;
+    const done = parsedTasks.filter((t) => t.status === "COMPLETED").length;
+    const blocked = parsedTasks.filter((t) => t.status === "BLOCKED").length;
+    if (inProg > 0) parts.push(`${inProg} Proses`);
+    if (done > 0) parts.push(`${done} Selesai`);
+    if (blocked > 0) parts.push(`${blocked} Terkendala`);
+    return parts.join(" • ");
+  }, [parsedTasks]);
+
+  const submitTasks = async () => {
+    if (parsedTasks.length === 0 || isOverLimit || isSubmitting) return;
 
     setIsSubmitting(true);
     setActionError(null);
 
-    const result = await createTaskAction({
-      task_description: taskInput.trim(),
-      status: selectedStatus,
+    const result = await createBulkTasksAction({
+      items: parsedTasks,
     });
 
     setIsSubmitting(false);
@@ -82,10 +99,16 @@ export default function AktivitasPage() {
       return;
     }
 
-    if (result.task) {
-      setTasks((prev) => [...prev, result.task!]);
+    if (result.tasks && result.tasks.length > 0) {
+      setTasks((prev) => [...prev, ...result.tasks!]);
       setTaskInput("");
     }
+  };
+
+  // Create Task Handler
+  const handleCreateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitTasks();
   };
 
   // Toggle Task Completion
@@ -238,27 +261,66 @@ export default function AktivitasPage() {
           {/* New Task Input Card */}
           <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs transition-colors duration-150">
             <form onSubmit={handleCreateTask} className="flex flex-col gap-3">
-              <label
-                htmlFor="new-task-desc"
-                className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
-              >
-                Tambah Pekerjaan / Tugas Baru
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="new-task-desc"
+                  className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
+                >
+                  Tambah Pekerjaan / Tugas Baru
+                </label>
+
+                {isOverLimit ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444]">
+                    {parsedTasks.length}/{MAX_BULK_TASKS} tugas (maks {MAX_BULK_TASKS})
+                  </span>
+                ) : parsedTasks.length > 1 ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D74D0D]/10 dark:bg-[#FF6B2B]/15 text-[#D74D0D] dark:text-[#FF6B2B]">
+                    {parsedTasks.length} tugas terdeteksi
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#060057]/45 dark:text-[#F6F8F1]/45">
+                    <FileText className="h-3 w-3" />
+                    Bisa paste list .md
+                  </span>
+                )}
+              </div>
 
               <textarea
                 id="new-task-desc"
-                rows={2}
+                rows={
+                  taskInput.includes("\n")
+                    ? Math.min(6, Math.max(3, taskInput.split("\n").length))
+                    : 2
+                }
                 value={taskInput}
                 onChange={(e) => setTaskInput(e.target.value)}
-                placeholder="Contoh: Selesaikan modul validasi geofence absensi..."
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    void submitTasks();
+                  }
+                }}
+                placeholder={
+                  "Ketik tugas atau paste list Markdown:\n- [ ] Integrasi halaman laporan\n- [x] Fix bug login"
+                }
                 required
                 className="w-full text-sm p-3 border border-[#060057]/15 dark:border-white/10 rounded-xl bg-[#F6F8F1]/40 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/20 focus:border-[#D74D0D] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/35 dark:placeholder:text-[#F6F8F1]/30 transition"
               />
 
+              {isOverLimit ? (
+                <p className="text-[11px] font-medium text-[#C92121] dark:text-[#EF4444]">
+                  Maksimal {MAX_BULK_TASKS} tugas dalam sekali simpan. Kurangi beberapa baris terlebih dahulu.
+                </p>
+              ) : parsedSummary ? (
+                <p className="text-[11px] font-medium text-[#060057]/60 dark:text-[#F6F8F1]/60">
+                  Rincian: {parsedSummary}
+                </p>
+              ) : null}
+
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs">
                   <span className="text-[11px] text-[#060057]/60 dark:text-[#F6F8F1]/60 font-semibold">
-                    Status:
+                    Status default:
                   </span>
                   <select
                     value={selectedStatus}
@@ -275,7 +337,9 @@ export default function AktivitasPage() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting || !taskInput.trim()}
+                  disabled={
+                    isSubmitting || parsedTasks.length === 0 || isOverLimit
+                  }
                   className="h-10 px-4 bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-xs shadow-[#D74D0D]/20 transition"
                 >
                   {isSubmitting ? (
@@ -283,7 +347,11 @@ export default function AktivitasPage() {
                   ) : (
                     <>
                       <Plus className="h-4 w-4" />
-                      <span>Simpan</span>
+                      <span>
+                        {parsedTasks.length > 1
+                          ? `Simpan ${parsedTasks.length} Tugas`
+                          : "Simpan"}
+                      </span>
                     </>
                   )}
                 </button>

@@ -2,17 +2,15 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { getJakartaTodayDate } from "@/lib/date";
+import { MAX_BULK_TASKS, type ParsedTaskItem } from "@/lib/markdown-tasks";
 import type { DailyTask, TaskStatus } from "@/types/database";
 
-function getJakartaTodayDate(): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return formatter.format(new Date());
-}
+const VALID_STATUSES = new Set<TaskStatus>([
+  "IN_PROGRESS",
+  "COMPLETED",
+  "BLOCKED",
+]);
 
 export interface TasksResult {
   tasks: DailyTask[];
@@ -81,13 +79,29 @@ export async function getTodayTasks(): Promise<TasksResult> {
 }
 
 /**
- * Action: Create a new daily task
+ * Action: Create one or multiple daily tasks in a single batch insert
  */
-export async function createTaskAction(payload: {
-  task_description: string;
-  status?: TaskStatus;
-}): Promise<{ success?: boolean; error?: string | null; task?: DailyTask }> {
-  if (!payload.task_description?.trim()) {
+export async function createBulkTasksAction(payload: {
+  items: ParsedTaskItem[];
+}): Promise<{ success?: boolean; error?: string | null; tasks?: DailyTask[] }> {
+  if (!Array.isArray(payload.items) || payload.items.length === 0) {
+    return { error: "Deskripsi tugas tidak boleh kosong." };
+  }
+
+  if (payload.items.length > MAX_BULK_TASKS) {
+    return {
+      error: `Maksimal ${MAX_BULK_TASKS} tugas dalam sekali simpan.`,
+    };
+  }
+
+  const sanitized = payload.items
+    .map((item) => ({
+      task_description: item.task_description?.trim().slice(0, 500) || "",
+      status: VALID_STATUSES.has(item.status) ? item.status : "IN_PROGRESS",
+    }))
+    .filter((item) => item.task_description.length > 0);
+
+  if (sanitized.length === 0) {
     return { error: "Deskripsi tugas tidak boleh kosong." };
   }
 
@@ -117,23 +131,50 @@ export async function createTaskAction(payload: {
     };
   }
 
-  const { data: newTask, error: insertError } = await supabase
+  const rows = sanitized.map((item) => ({
+    user_id: user.id,
+    attendance_id: attendance.id,
+    task_description: item.task_description,
+    status: item.status,
+  }));
+
+  const { data: newTasks, error: insertError } = await supabase
     .from("daily_tasks")
-    .insert({
-      user_id: user.id,
-      attendance_id: attendance.id,
-      task_description: payload.task_description.trim(),
-      status: payload.status || "IN_PROGRESS",
-    })
-    .select("*")
-    .single();
+    .insert(rows)
+    .select("*");
 
   if (insertError) {
     return { error: insertError.message || "Gagal menambahkan tugas." };
   }
 
   revalidatePath("/aktivitas");
-  return { success: true, task: newTask as DailyTask };
+  revalidatePath("/tim");
+  revalidatePath("/admin");
+
+  return { success: true, tasks: (newTasks as DailyTask[]) || [] };
+}
+
+/**
+ * Action: Create a single daily task (delegates to bulk action)
+ */
+export async function createTaskAction(payload: {
+  task_description: string;
+  status?: TaskStatus;
+}): Promise<{ success?: boolean; error?: string | null; task?: DailyTask }> {
+  const res = await createBulkTasksAction({
+    items: [
+      {
+        task_description: payload.task_description,
+        status: payload.status || "IN_PROGRESS",
+      },
+    ],
+  });
+
+  if (res.error) {
+    return { error: res.error };
+  }
+
+  return { success: true, task: res.tasks?.[0] };
 }
 
 /**
@@ -163,6 +204,8 @@ export async function updateTaskStatusAction(
   }
 
   revalidatePath("/aktivitas");
+  revalidatePath("/tim");
+  revalidatePath("/admin");
   return { success: true };
 }
 
@@ -192,6 +235,7 @@ export async function deleteTaskAction(
   }
 
   revalidatePath("/aktivitas");
+  revalidatePath("/tim");
+  revalidatePath("/admin");
   return { success: true };
 }
-
