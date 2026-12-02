@@ -26,6 +26,8 @@ import {
   formatDateIndo,
   formatTimeWIB,
 } from "@/lib/date";
+import { parseTaskSeverity } from "@/lib/markdown-tasks";
+import { getSeverityStyle } from "@/components/common/TaskSeverityBadge";
 
 function escapeCsvCell(value: string): string {
   const safe = value.replace(/"/g, '""');
@@ -410,17 +412,34 @@ export function AttendanceReportView({
                         </p>
                       ) : (
                         <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                          {tasks.map((task) => (
-                            <li
-                              key={task.id}
-                              className="flex items-start justify-between gap-2 bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/10 dark:border-white/10 rounded-xl px-3 py-2"
-                            >
-                              <span className="text-xs font-medium text-[#060057] dark:text-[#F6F8F1]">
-                                {task.task_description}
-                              </span>
-                              <TaskStatusBadge status={task.status} />
-                            </li>
-                          ))}
+                          {tasks.map((task) => {
+                            const { severity, title } = parseTaskSeverity(
+                              task.task_description
+                            );
+                            const sevStyle = getSeverityStyle(severity);
+                            return (
+                              <li
+                                key={task.id}
+                                className={`flex items-start justify-between gap-2 border rounded-xl px-3 py-2 ${
+                                  task.status === "COMPLETED"
+                                    ? sevStyle.completedCardClassName
+                                    : sevStyle.cardClassName
+                                }`}
+                              >
+                                <span className="text-xs font-medium text-[#060057] dark:text-[#F6F8F1]">
+                                  {title}
+                                </span>
+                                <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1">
+                                  <TaskStatusBadge status={task.status} />
+                                  <span
+                                    className={`text-[9px] font-extrabold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
+                                  >
+                                    {sevStyle.label}
+                                  </span>
+                                </div>
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </div>

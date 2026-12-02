@@ -1,11 +1,27 @@
-import type { TaskStatus } from "@/types/database";
+import type { TaskSeverity, TaskStatus } from "@/types/database";
 
 export const MAX_BULK_TASKS = 30;
+export const DEFAULT_TASK_SEVERITY: TaskSeverity = "CRITICAL";
 const MAX_TASK_LENGTH = 500;
+
+const CODE_TO_SEVERITY: Record<string, TaskSeverity> = {
+  c: "CRITICAL",
+  h: "HIGH",
+  m: "MEDIUM",
+  l: "LOW",
+};
+
+const SEVERITY_TO_CODE: Record<TaskSeverity, string> = {
+  CRITICAL: "C",
+  HIGH: "H",
+  MEDIUM: "M",
+  LOW: "L",
+};
 
 export interface ParsedTaskItem {
   task_description: string;
   status: TaskStatus;
+  severity: TaskSeverity;
 }
 
 function cleanInlineMarkdown(text: string): string {
@@ -19,8 +35,83 @@ function cleanInlineMarkdown(text: string): string {
 }
 
 /**
+ * Extracts [c], [h], [m], [l] tag (start or end of text) and returns clean title + severity.
+ */
+export function extractSeverityTag(
+  text: string,
+  fallback: TaskSeverity = DEFAULT_TASK_SEVERITY
+): { severity: TaskSeverity; title: string; hasExplicitTag: boolean } {
+  const trimmed = text.trim();
+
+  // Leading tag: e.g. "[h] Fix bug" (ignore markdown link like "[h](url)")
+  const leadingMatch = trimmed.match(/^\[([chmlCHML])\](?!\()\s*(.*)$/);
+  if (leadingMatch) {
+    const code = leadingMatch[1].toLowerCase();
+    return {
+      severity: CODE_TO_SEVERITY[code] ?? fallback,
+      title: leadingMatch[2].trim(),
+      hasExplicitTag: true,
+    };
+  }
+
+  // Trailing tag: e.g. "Fix bug [m]"
+  const trailingMatch = trimmed.match(/^(.*?)\s*\[([chmlCHML])\]$/);
+  if (trailingMatch) {
+    const code = trailingMatch[2].toLowerCase();
+    return {
+      severity: CODE_TO_SEVERITY[code] ?? fallback,
+      title: trailingMatch[1].trim(),
+      hasExplicitTag: true,
+    };
+  }
+
+  return {
+    severity: fallback,
+    title: trimmed,
+    hasExplicitTag: false,
+  };
+}
+
+/**
+ * Formats task description with standardized prefix ([C], [H], [M], [L]) for DB storage.
+ */
+export function formatTaskWithSeverity(
+  rawText: string,
+  explicitSeverity?: TaskSeverity
+): string {
+  const { severity, title, hasExplicitTag } = extractSeverityTag(
+    rawText,
+    explicitSeverity ?? DEFAULT_TASK_SEVERITY
+  );
+  const finalSeverity = hasExplicitTag
+    ? severity
+    : explicitSeverity ?? DEFAULT_TASK_SEVERITY;
+  const cleanTitle = title.slice(0, MAX_TASK_LENGTH - 4).trim();
+  if (!cleanTitle) return "";
+  return `[${SEVERITY_TO_CODE[finalSeverity]}] ${cleanTitle}`;
+}
+
+/**
+ * Reads stored task_description and extracts severity + clean display title.
+ * Defaults to CRITICAL when legacy rows have no prefix.
+ */
+export function parseTaskSeverity(storedDescription: string): {
+  severity: TaskSeverity;
+  title: string;
+} {
+  const { severity, title } = extractSeverityTag(
+    storedDescription,
+    DEFAULT_TASK_SEVERITY
+  );
+  return {
+    severity,
+    title: title || storedDescription,
+  };
+}
+
+/**
  * Parses single-line plain text or multi-line Markdown lists/checklists
- * into structured daily task items.
+ * into structured daily task items with status and severity.
  */
 export function parseMarkdownTasks(
   rawInput: string,
@@ -47,8 +138,8 @@ export function parseMarkdownTasks(
   const results: ParsedTaskItem[] = [];
 
   for (const rawLine of contentLines) {
-    if (/^#{1,6}\s*/.test(rawLine)) {
-      if (hasNonHeadingLine) continue;
+    if (/^#{1,6}\s*/.test(rawLine) && hasNonHeadingLine) {
+      continue;
     }
 
     const line = rawLine
@@ -61,7 +152,7 @@ export function parseMarkdownTasks(
     let status: TaskStatus = defaultStatus;
     let rawDescription = line;
 
-    // 1. Match Markdown task list: "- [x] Task", "* [ ] Task", "1. [!] Task", "[x] Task"
+    // 1. Match Markdown task checkbox: "- [x] Task", "* [ ] [h] Task", "1. [!] Task"
     const checkboxMatch = line.match(
       /^(?:(?:[-*+•]|\d+[.)])\s+)?\[([ xX!-])\]\s*(.*)$/
     );
@@ -77,26 +168,45 @@ export function parseMarkdownTasks(
       }
       rawDescription = checkboxMatch[2];
     } else {
-      // 2. Match standard unordered/ordered bullets: "- Task", "* Task", "1. Task", "2) Task"
+      // 2. Match standard unordered/ordered bullets: "- Task", "- [h] Task", "1. Task"
       const bulletMatch = line.match(/^(?:[-*+•]|\d+[.)])\s*(.*)$/);
-      if (bulletMatch) {
-        // Guard against treating something like "-5 derajat" as an empty/weird bullet only if followed by space or empty
-        const hasSpaceAfterMarker = /^(?:[-*+•]|\d+[.)])(?:\s+|$)/.test(line);
-        if (hasSpaceAfterMarker) {
-          rawDescription = bulletMatch[1];
-        }
+      if (bulletMatch && /^(?:[-*+•]|\d+[.)])(?:\s+|$)/.test(line)) {
+        rawDescription = bulletMatch[1];
       }
     }
 
-    const cleaned = cleanInlineMarkdown(rawDescription).slice(
-      0,
-      MAX_TASK_LENGTH
+    // Extract severity ([c], [h], [m], [l]) before or after inline markdown cleanup
+    const preExtracted = extractSeverityTag(
+      rawDescription,
+      DEFAULT_TASK_SEVERITY
     );
-    if (!cleaned) continue;
+
+    // Support reversed order e.g. "- [h] [x] Task" where checkbox comes after severity tag
+    let candidateTitle = preExtracted.title;
+    const postCheckboxMatch = candidateTitle.match(/^\[([ xX!-])\]\s*(.*)$/);
+    if (!checkboxMatch && postCheckboxMatch) {
+      const marker = postCheckboxMatch[1].toLowerCase();
+      status =
+        marker === "x"
+          ? "COMPLETED"
+          : marker === "!" || marker === "-"
+          ? "BLOCKED"
+          : "IN_PROGRESS";
+      candidateTitle = postCheckboxMatch[2];
+    }
+
+    const cleanedInline = cleanInlineMarkdown(candidateTitle);
+    const finalExtracted = preExtracted.hasExplicitTag
+      ? { severity: preExtracted.severity, title: cleanedInline }
+      : extractSeverityTag(cleanedInline, DEFAULT_TASK_SEVERITY);
+
+    const finalTitle = finalExtracted.title.slice(0, MAX_TASK_LENGTH - 4).trim();
+    if (!finalTitle) continue;
 
     results.push({
-      task_description: cleaned,
+      task_description: finalTitle,
       status,
+      severity: finalExtracted.severity,
     });
   }
 

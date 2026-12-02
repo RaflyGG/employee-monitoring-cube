@@ -14,6 +14,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { getAttendanceHistory } from "@/actions/attendance";
+import { parseTaskSeverity } from "@/lib/markdown-tasks";
+import { getSeverityStyle } from "@/components/common/TaskSeverityBadge";
 import type { Attendance } from "@/types/database";
 
 export default function RiwayatPage() {
@@ -372,11 +374,19 @@ export default function RiwayatPage() {
                         tasks.map((task) => {
                           const isTaskDone = task.status === "COMPLETED";
                           const isTaskBlocked = task.status === "BLOCKED";
+                          const { severity, title } = parseTaskSeverity(
+                            task.task_description
+                          );
+                          const sevStyle = getSeverityStyle(severity);
 
                           return (
                             <div
                               key={task.id}
-                              className="flex items-start justify-between gap-2 p-2 rounded-lg bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10"
+                              className={`flex items-start justify-between gap-2 p-2 rounded-lg border ${
+                                isTaskDone
+                                  ? sevStyle.completedCardClassName
+                                  : sevStyle.cardClassName
+                              }`}
                             >
                               <div className="flex items-start gap-2 flex-1 min-w-0">
                                 <span className="mt-0.5 shrink-0">
@@ -395,25 +405,32 @@ export default function RiwayatPage() {
                                       : "text-[#060057] dark:text-[#F6F8F1] font-semibold"
                                   }`}
                                 >
-                                  {task.task_description}
+                                  {title}
                                 </span>
                               </div>
 
-                              <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                                  isTaskDone
-                                    ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                              <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1">
+                                <span
+                                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                                    isTaskDone
+                                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                                      : isTaskBlocked
+                                      ? "bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444]"
+                                      : "bg-[#E9B501]/20 dark:bg-[#E9B501]/15 text-[#7d6000] dark:text-[#FCD34D]"
+                                  }`}
+                                >
+                                  {isTaskDone
+                                    ? "Selesai"
                                     : isTaskBlocked
-                                    ? "bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444]"
-                                    : "bg-[#E9B501]/20 dark:bg-[#E9B501]/15 text-[#7d6000] dark:text-[#FCD34D]"
-                                }`}
-                              >
-                                {isTaskDone
-                                  ? "Selesai"
-                                  : isTaskBlocked
-                                  ? "Terkendala"
-                                  : "Proses"}
-                              </span>
+                                    ? "Terkendala"
+                                    : "Proses"}
+                                </span>
+                                <span
+                                  className={`text-[9px] font-extrabold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
+                                >
+                                  {sevStyle.label}
+                                </span>
+                              </div>
                             </div>
                           );
                         })

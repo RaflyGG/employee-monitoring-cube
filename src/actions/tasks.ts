@@ -3,13 +3,25 @@
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getJakartaTodayDate } from "@/lib/date";
-import { MAX_BULK_TASKS, type ParsedTaskItem } from "@/lib/markdown-tasks";
-import type { DailyTask, TaskStatus } from "@/types/database";
+import {
+  DEFAULT_TASK_SEVERITY,
+  formatTaskWithSeverity,
+  MAX_BULK_TASKS,
+  type ParsedTaskItem,
+} from "@/lib/markdown-tasks";
+import type { DailyTask, TaskSeverity, TaskStatus } from "@/types/database";
 
 const VALID_STATUSES = new Set<TaskStatus>([
   "IN_PROGRESS",
   "COMPLETED",
   "BLOCKED",
+]);
+
+const VALID_SEVERITIES = new Set<TaskSeverity>([
+  "CRITICAL",
+  "HIGH",
+  "MEDIUM",
+  "LOW",
 ]);
 
 export interface TasksResult {
@@ -95,10 +107,19 @@ export async function createBulkTasksAction(payload: {
   }
 
   const sanitized = payload.items
-    .map((item) => ({
-      task_description: item.task_description?.trim().slice(0, 500) || "",
-      status: VALID_STATUSES.has(item.status) ? item.status : "IN_PROGRESS",
-    }))
+    .map((item) => {
+      const validSeverity =
+        item.severity && VALID_SEVERITIES.has(item.severity)
+          ? item.severity
+          : undefined;
+      return {
+        task_description: formatTaskWithSeverity(
+          item.task_description || "",
+          validSeverity
+        ),
+        status: VALID_STATUSES.has(item.status) ? item.status : "IN_PROGRESS",
+      };
+    })
     .filter((item) => item.task_description.length > 0);
 
   if (sanitized.length === 0) {
@@ -160,12 +181,14 @@ export async function createBulkTasksAction(payload: {
 export async function createTaskAction(payload: {
   task_description: string;
   status?: TaskStatus;
+  severity?: TaskSeverity;
 }): Promise<{ success?: boolean; error?: string | null; task?: DailyTask }> {
   const res = await createBulkTasksAction({
     items: [
       {
         task_description: payload.task_description,
         status: payload.status || "IN_PROGRESS",
+        severity: payload.severity || DEFAULT_TASK_SEVERITY,
       },
     ],
   });

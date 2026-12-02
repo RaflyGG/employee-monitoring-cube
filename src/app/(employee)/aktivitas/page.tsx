@@ -20,7 +20,15 @@ import {
   updateTaskStatusAction,
   deleteTaskAction,
 } from "@/actions/tasks";
-import { MAX_BULK_TASKS, parseMarkdownTasks } from "@/lib/markdown-tasks";
+import {
+  MAX_BULK_TASKS,
+  parseMarkdownTasks,
+  parseTaskSeverity,
+} from "@/lib/markdown-tasks";
+import {
+  getSeverityStyle,
+  TaskSeverityBadge,
+} from "@/components/common/TaskSeverityBadge";
 import type { DailyTask, TaskStatus } from "@/types/database";
 
 export default function AktivitasPage() {
@@ -72,14 +80,25 @@ export default function AktivitasPage() {
 
   const parsedSummary = useMemo(() => {
     if (parsedTasks.length <= 1) return null;
-    const parts: string[] = [];
+    const statusParts: string[] = [];
     const inProg = parsedTasks.filter((t) => t.status === "IN_PROGRESS").length;
     const done = parsedTasks.filter((t) => t.status === "COMPLETED").length;
     const blocked = parsedTasks.filter((t) => t.status === "BLOCKED").length;
-    if (inProg > 0) parts.push(`${inProg} Proses`);
-    if (done > 0) parts.push(`${done} Selesai`);
-    if (blocked > 0) parts.push(`${blocked} Terkendala`);
-    return parts.join(" • ");
+    if (inProg > 0) statusParts.push(`${inProg} Proses`);
+    if (done > 0) statusParts.push(`${done} Selesai`);
+    if (blocked > 0) statusParts.push(`${blocked} Terkendala`);
+
+    const sevParts: string[] = [];
+    const crit = parsedTasks.filter((t) => t.severity === "CRITICAL").length;
+    const high = parsedTasks.filter((t) => t.severity === "HIGH").length;
+    const med = parsedTasks.filter((t) => t.severity === "MEDIUM").length;
+    const low = parsedTasks.filter((t) => t.severity === "LOW").length;
+    if (crit > 0) sevParts.push(`${crit} Kritikal`);
+    if (high > 0) sevParts.push(`${high} High`);
+    if (med > 0) sevParts.push(`${med} Medium`);
+    if (low > 0) sevParts.push(`${low} Low`);
+
+    return `${statusParts.join(" • ")} (${sevParts.join(", ")})`;
   }, [parsedTasks]);
 
   const submitTasks = async () => {
@@ -301,7 +320,7 @@ export default function AktivitasPage() {
                   }
                 }}
                 placeholder={
-                  "Ketik tugas atau paste list Markdown:\n- [ ] Integrasi halaman laporan\n- [x] Fix bug login"
+                  "Ketik tugas atau paste list .md (level: [c], [h], [m], [l]):\n- [ ] [h] Integrasi halaman laporan\n- [x] [m] Fix bug login"
                 }
                 required
                 className="w-full text-sm p-3 border border-[#060057]/15 dark:border-white/10 rounded-xl bg-[#F6F8F1]/40 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/20 focus:border-[#D74D0D] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/35 dark:placeholder:text-[#F6F8F1]/30 transition"
@@ -315,7 +334,21 @@ export default function AktivitasPage() {
                 <p className="text-[11px] font-medium text-[#060057]/60 dark:text-[#F6F8F1]/60">
                   Rincian: {parsedSummary}
                 </p>
-              ) : null}
+              ) : parsedTasks.length === 1 ? (
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#060057]/55 dark:text-[#F6F8F1]/55">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <span>Level:</span>
+                    <TaskSeverityBadge severity={parsedTasks[0].severity} compact />
+                  </span>
+                  <span className="text-[10px]">
+                    Kode: [c] [h] [m] [l]
+                  </span>
+                </div>
+              ) : (
+                <p className="text-[10px] text-[#060057]/45 dark:text-[#F6F8F1]/45">
+                  Kode level: <code className="font-bold">[c]</code> Kritikal (default) • <code className="font-bold">[h]</code> High • <code className="font-bold">[m]</code> Medium • <code className="font-bold">[l]</code> Low
+                </p>
+              )}
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs">
@@ -389,17 +422,18 @@ export default function AktivitasPage() {
             <div className="flex flex-col gap-2.5">
               {tasks.map((task) => {
                 const isCompleted = task.status === "COMPLETED";
-                const isBlocked = task.status === "BLOCKED";
+                const { severity, title } = parseTaskSeverity(
+                  task.task_description
+                );
+                const sevStyle = getSeverityStyle(severity);
 
                 return (
                   <div
                     key={task.id}
                     className={`border rounded-2xl p-3.5 shadow-xs flex items-start justify-between gap-3 transition-all ${
                       isCompleted
-                        ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/15 dark:bg-emerald-950/20"
-                        : isBlocked
-                        ? "border-[#C92121]/30 dark:border-[#EF4444]/30 bg-[#C92121]/5 dark:bg-[#EF4444]/10"
-                        : "bg-white dark:bg-[#141926] border-[#060057]/10 dark:border-white/10"
+                        ? sevStyle.completedCardClassName
+                        : sevStyle.cardClassName
                     }`}
                   >
                     {/* Left: Checkbox Toggle & Description */}
@@ -425,7 +459,7 @@ export default function AktivitasPage() {
                               : "text-[#060057] dark:text-[#F6F8F1] font-semibold"
                           }`}
                         >
-                          {task.task_description}
+                          {title}
                         </span>
 
                         {/* Status Switcher Chips */}
@@ -475,15 +509,23 @@ export default function AktivitasPage() {
                       </div>
                     </div>
 
-                    {/* Right: Delete Action */}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteTask(task.id)}
-                      aria-label="Hapus Tugas"
-                      className="p-1 text-[#060057]/25 dark:text-[#F6F8F1]/25 hover:text-[#C92121] dark:hover:text-[#EF4444] transition shrink-0"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {/* Right: Delete Action & Bottom-Right Severity Label */}
+                    <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTask(task.id)}
+                        aria-label="Hapus Tugas"
+                        className="p-1 text-[#060057]/25 dark:text-[#F6F8F1]/25 hover:text-[#C92121] dark:hover:text-[#EF4444] transition shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+
+                      <span
+                        className={`text-[10px] font-extrabold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
+                      >
+                        {sevStyle.label}
+                      </span>
+                    </div>
                   </div>
                 );
               })}

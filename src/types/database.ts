@@ -1,6 +1,7 @@
 export type UserRole = "EMPLOYEE" | "SUPERVISOR" | "HR_ADMIN";
 export type AttendanceStatus = "ONTIME" | "LATE" | "ABSENT" | "LEAVE";
 export type TaskStatus = "IN_PROGRESS" | "COMPLETED" | "BLOCKED";
+export type TaskSeverity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 export type LeaveType = "SICK" | "ANNUAL_LEAVE" | "PERMIT";
 export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED";
 
