@@ -168,6 +168,16 @@ export default function AktivitasPage() {
     }
   };
 
+  // Sort: unfinished (IN_PROGRESS, BLOCKED) on top, COMPLETED at the bottom
+  const sortedTasks = useMemo(
+    () =>
+      [...tasks].sort(
+        (a, b) =>
+          Number(a.status === "COMPLETED") - Number(b.status === "COMPLETED")
+      ),
+    [tasks]
+  );
+
   // Counters
   const totalCount = tasks.length;
   const completedCount = tasks.filter((t) => t.status === "COMPLETED").length;
@@ -427,7 +437,7 @@ export default function AktivitasPage() {
               </div>
             ) : (
               <ul className="divide-y divide-[#060057]/[0.07] dark:divide-white/[0.07]">
-                {tasks.map((task) => {
+                {sortedTasks.map((task) => {
                   const isCompleted = task.status === "COMPLETED";
                   const isBlocked = task.status === "BLOCKED";
                   const { severity, title } = parseTaskSeverity(
