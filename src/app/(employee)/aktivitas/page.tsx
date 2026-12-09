@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Clock,
   ArrowRight,
+  ArrowUpDown,
   ListTodo,
   FileText,
 } from "lucide-react";
@@ -29,7 +30,14 @@ import {
   getSeverityStyle,
   TaskSeverityBadge,
 } from "@/components/common/TaskSeverityBadge";
-import type { DailyTask, TaskStatus } from "@/types/database";
+import type { DailyTask, TaskSeverity, TaskStatus } from "@/types/database";
+
+const SEVERITY_RANK: Record<TaskSeverity, number> = {
+  CRITICAL: 0,
+  HIGH: 1,
+  MEDIUM: 2,
+  LOW: 3,
+};
 
 export default function AktivitasPage() {
   const [tasks, setTasks] = useState<DailyTask[]>([]);
@@ -37,6 +45,7 @@ export default function AktivitasPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [severitySort, setSeveritySort] = useState<"desc" | "asc">("desc");
 
   // New task form state
   const [taskInput, setTaskInput] = useState<string>("");
@@ -168,15 +177,19 @@ export default function AktivitasPage() {
     }
   };
 
-  // Sort: unfinished (IN_PROGRESS, BLOCKED) on top, COMPLETED at the bottom
-  const sortedTasks = useMemo(
-    () =>
-      [...tasks].sort(
-        (a, b) =>
-          Number(a.status === "COMPLETED") - Number(b.status === "COMPLETED")
-      ),
-    [tasks]
-  );
+  // Sort: unfinished (IN_PROGRESS, BLOCKED) on top, COMPLETED at the bottom; then by severity
+  const sortedTasks = useMemo(() => {
+    const dir = severitySort === "desc" ? 1 : -1;
+    return [...tasks].sort((a, b) => {
+      const statusDiff =
+        Number(a.status === "COMPLETED") - Number(b.status === "COMPLETED");
+      if (statusDiff !== 0) return statusDiff;
+
+      const sevA = SEVERITY_RANK[parseTaskSeverity(a.task_description).severity];
+      const sevB = SEVERITY_RANK[parseTaskSeverity(b.task_description).severity];
+      return (sevA - sevB) * dir;
+    });
+  }, [tasks, severitySort]);
 
   // Counters
   const totalCount = tasks.length;
@@ -384,12 +397,36 @@ export default function AktivitasPage() {
                     </span>
                   )}
                 </div>
-                {!isLoading && blockedCount > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C92121] dark:text-[#F87171] tabular-nums">
-                    <AlertTriangle className="h-3 w-3" />
-                    {blockedCount} terkendala
-                  </span>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {!isLoading && blockedCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C92121] dark:text-[#F87171] tabular-nums">
+                      <AlertTriangle className="h-3 w-3" />
+                      {blockedCount} terkendala
+                    </span>
+                  )}
+                  {!isLoading && totalCount > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSeveritySort((prev) =>
+                          prev === "desc" ? "asc" : "desc"
+                        )
+                      }
+                      aria-label={
+                        severitySort === "desc"
+                          ? "Urutkan dari severity terendah"
+                          : "Urutkan dari severity tertinggi"
+                      }
+                      title="Ubah urutan tingkat severity"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/10 dark:border-white/10 text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:text-[#060057] dark:hover:text-[#F6F8F1] transition-colors"
+                    >
+                      <ArrowUpDown className="h-3 w-3" />
+                      <span>
+                        {severitySort === "desc" ? "Kritikal → Low" : "Low → Kritikal"}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {!isLoading && totalCount > 0 && (
