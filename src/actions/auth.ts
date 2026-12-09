@@ -71,6 +71,9 @@ export async function loginAction(
     });
 
     if (error) {
+      if (error.message.includes("fetch failed")) {
+        console.error("[auth] Supabase auth fetch failed:", error);
+      }
       return { error: handleAuthErrorMessage(error.message) };
     }
 
@@ -90,6 +93,7 @@ export async function loginAction(
     redirect(destination);
   } catch (err: unknown) {
     if (isRedirect(err)) throw err;
+    console.error("[auth] Unexpected error:", err);
     const msg =
       err instanceof Error ? err.message : "Gagal menghubungi server Supabase.";
     return {
@@ -146,6 +150,9 @@ export async function registerAction(
     });
 
     if (error) {
+      if (error.message.includes("fetch failed")) {
+        console.error("[auth] Supabase auth fetch failed:", error);
+      }
       return { error: handleAuthErrorMessage(error.message) };
     }
 
@@ -169,6 +176,7 @@ export async function registerAction(
     };
   } catch (err: unknown) {
     if (isRedirect(err)) throw err;
+    console.error("[auth] Unexpected error:", err);
     const msg =
       err instanceof Error ? err.message : "Gagal menghubungi server Supabase.";
     return {
@@ -208,6 +216,9 @@ export async function forgotPasswordAction(
     });
 
     if (error) {
+      if (error.message.includes("fetch failed")) {
+        console.error("[auth] Supabase auth fetch failed:", error);
+      }
       return { error: handleAuthErrorMessage(error.message) };
     }
 
@@ -263,6 +274,9 @@ export async function updatePasswordAction(
     });
 
     if (error) {
+      if (error.message.includes("fetch failed")) {
+        console.error("[auth] Supabase auth fetch failed:", error);
+      }
       return { error: handleAuthErrorMessage(error.message) };
     }
 
