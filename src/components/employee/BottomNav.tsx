@@ -23,12 +23,12 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi Utama"
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 dark:bg-[#141926]/95 backdrop-blur-md border-t border-[#060057]/10 dark:border-white/10 px-6 pt-2 z-40 shadow-xs transition-colors duration-150"
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-surface/95 backdrop-blur-md border-t border-border px-3 pt-1.5 z-40 transition-colors duration-150"
       style={{
-        paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0.75rem))",
+        paddingBottom: "max(0.625rem, env(safe-area-inset-bottom, 0.625rem))",
       }}
     >
-      <div className="flex items-center justify-between">
+      <div className="grid grid-cols-4 gap-1">
         {navItems.map((item) => {
           const isActive =
             item.href === "/"
@@ -43,24 +43,17 @@ export function BottomNav() {
               prefetch={true}
               scroll={false}
               aria-current={isActive ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-w-[64px] min-h-[44px] py-1 rounded-xl transition-all active:scale-95 ${
+              className={`flex flex-col items-center justify-center gap-1 min-h-[46px] py-1.5 rounded-lg transition-colors active:scale-95 ${
                 isActive
-                  ? "text-[#D74D0D] dark:text-[#FF6B2B] font-bold"
-                  : "text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:text-[#060057] dark:hover:text-[#F6F8F1] font-medium"
+                  ? "bg-accent-soft text-accent font-semibold"
+                  : "text-ink-secondary hover:text-ink hover:bg-surface-subtle font-medium"
               }`}
             >
-              <div className="relative">
-                <Icon
-                  className={`h-5 w-5 transition-transform ${
-                    isActive
-                      ? "text-[#D74D0D] dark:text-[#FF6B2B] stroke-[2.3] scale-105"
-                      : "stroke-[1.75]"
-                  }`}
-                />
-                {isActive && (
-                  <span className="absolute -top-0.5 -right-1.5 h-1.5 w-1.5 rounded-full bg-[#E9B501] dark:bg-[#FCD34D]" />
-                )}
-              </div>
+              <Icon
+                className={`h-4 w-4 ${
+                  isActive ? "stroke-[2.3]" : "stroke-[1.75]"
+                }`}
+              />
               <span className="text-[11px] leading-none tracking-tight">
                 {item.label}
               </span>

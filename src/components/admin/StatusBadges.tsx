@@ -6,27 +6,31 @@ import type {
 
 const ATTENDANCE_BADGE_MAP: Record<
   AttendanceStatus,
-  { label: string; className: string }
+  { label: string; dot: string; className: string }
 > = {
   ONTIME: {
     label: "Tepat Waktu",
+    dot: "bg-signal-ok",
     className:
-      "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+      "bg-signal-ok-bg text-signal-ok border-signal-ok-border",
   },
   LATE: {
     label: "Terlambat",
+    dot: "bg-signal-warn",
     className:
-      "bg-[#E9B501]/20 dark:bg-[#E9B501]/15 text-[#060057] dark:text-[#FCD34D] border-[#E9B501]/60 dark:border-[#E9B501]/40",
+      "bg-signal-warn-bg text-signal-warn border-signal-warn-border",
   },
   ABSENT: {
     label: "Tidak Hadir",
+    dot: "bg-signal-danger",
     className:
-      "bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444] border-[#C92121]/30 dark:border-[#EF4444]/30",
+      "bg-signal-danger-bg text-signal-danger border-signal-danger-border",
   },
   LEAVE: {
     label: "Izin / Cuti",
+    dot: "bg-signal-info",
     className:
-      "bg-[#060057]/10 dark:bg-white/10 text-[#060057] dark:text-[#F6F8F1] border-[#060057]/20 dark:border-white/20",
+      "bg-signal-info-bg text-signal-info border-signal-info-border",
   },
 };
 
@@ -37,17 +41,17 @@ const TASK_BADGE_MAP: Record<
   COMPLETED: {
     label: "Selesai",
     className:
-      "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+      "bg-signal-ok-bg text-signal-ok border-signal-ok-border",
   },
   IN_PROGRESS: {
     label: "Progres",
     className:
-      "bg-[#E9B501]/20 dark:bg-[#E9B501]/15 text-[#060057] dark:text-[#FCD34D] border-[#E9B501]/60 dark:border-[#E9B501]/40",
+      "bg-signal-warn-bg text-signal-warn border-signal-warn-border",
   },
   BLOCKED: {
     label: "Kendala",
     className:
-      "bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444] border-[#C92121]/30 dark:border-[#EF4444]/30",
+      "bg-signal-danger-bg text-signal-danger border-signal-danger-border",
   },
 };
 
@@ -55,17 +59,17 @@ const ROLE_BADGE_MAP: Record<UserRole, { label: string; className: string }> = {
   HR_ADMIN: {
     label: "HR Admin",
     className:
-      "bg-[#060057] dark:bg-[#1B2234] text-white dark:text-[#F6F8F1] border-[#060057] dark:border-white/20",
+      "bg-accent text-accent-fg border-accent",
   },
   SUPERVISOR: {
     label: "Supervisor",
     className:
-      "bg-[#D74D0D]/15 dark:bg-[#FF6B2B]/20 text-[#D74D0D] dark:text-[#FF6B2B] border-[#D74D0D]/30 dark:border-[#FF6B2B]/30",
+      "bg-signal-info-bg text-signal-info border-signal-info-border",
   },
   EMPLOYEE: {
     label: "Pegawai",
     className:
-      "bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057]/80 dark:text-[#F6F8F1]/80 border-[#060057]/15 dark:border-white/10",
+      "bg-surface-subtle text-ink-secondary border-border",
   },
 };
 
@@ -76,7 +80,8 @@ export function AttendanceStatusBadge({
 }) {
   if (!status) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057]/60 dark:text-[#F6F8F1]/60 border-[#060057]/15 dark:border-white/10">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-surface-subtle text-ink-muted border-border whitespace-nowrap">
+        <span className="h-1.5 w-1.5 rounded-full bg-ink-muted/60" />
         Belum Absen
       </span>
     );
@@ -84,8 +89,9 @@ export function AttendanceStatusBadge({
   const badge = ATTENDANCE_BADGE_MAP[status];
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${badge.className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${badge.className}`}
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
       {badge.label}
     </span>
   );
@@ -94,10 +100,10 @@ export function AttendanceStatusBadge({
 export function GeofenceBadge({ isOutOfArea }: { isOutOfArea: boolean }) {
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${
         isOutOfArea
-          ? "bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444] border-[#C92121]/30 dark:border-[#EF4444]/30"
-          : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+          ? "bg-signal-danger-bg text-signal-danger border-signal-danger-border"
+          : "bg-signal-ok-bg text-signal-ok border-signal-ok-border"
       }`}
     >
       {isOutOfArea ? "Luar Area" : "Dalam Area"}
@@ -109,7 +115,7 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   const badge = TASK_BADGE_MAP[status];
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badge.className}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border shrink-0 whitespace-nowrap ${badge.className}`}
     >
       {badge.label}
     </span>
@@ -120,10 +126,9 @@ export function RoleBadge({ role }: { role: UserRole }) {
   const badge = ROLE_BADGE_MAP[role];
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${badge.className}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${badge.className}`}
     >
       {badge.label}
     </span>
   );
 }
-

@@ -49,16 +49,21 @@ export function TeamPresenceView({
       .toUpperCase();
   };
 
+  const presencePct =
+    data.totalMembers > 0
+      ? Math.round((data.presentCount / data.totalMembers) * 100)
+      : 0;
+
   return (
-    <div className="flex flex-col gap-4">
-      {/* Top Header Card */}
-      <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs transition-colors duration-150">
+    <div className="flex flex-col gap-3.5">
+      {/* Header & Presence Ratio */}
+      <section className="bg-surface border border-border rounded-xl p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-black text-[#060057] dark:text-[#F6F8F1] tracking-tight">
+            <h1 className="text-lg font-semibold text-ink tracking-[-0.02em]">
               Kehadiran Tim Hari Ini
             </h1>
-            <p className="text-[11px] font-medium text-[#060057]/60 dark:text-[#F6F8F1]/60 mt-0.5">
+            <p className="text-xs text-ink-secondary mt-0.5">
               {formatDateIndo(data.date)}
             </p>
           </div>
@@ -68,49 +73,56 @@ export function TeamPresenceView({
             onClick={handleRefresh}
             disabled={isPending}
             aria-label="Segarkan data tim"
-            className="p-2 rounded-xl border border-[#060057]/15 dark:border-white/10 text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] disabled:opacity-50 transition-colors"
+            className="h-8 w-8 rounded-lg border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle disabled:opacity-50 flex items-center justify-center transition-colors"
           >
             <RefreshCw
-              className={`h-4 w-4 ${
-                isPending ? "animate-spin text-[#D74D0D] dark:text-[#FF6B2B]" : ""
+              className={`h-3.5 w-3.5 ${
+                isPending ? "animate-spin text-accent" : ""
               }`}
             />
           </button>
         </div>
 
-        {/* Counter Badge */}
-        <div className="mt-3.5 pt-3 border-t border-[#060057]/10 dark:border-white/10 flex items-center justify-between text-xs font-bold">
-          <span className="text-[#060057]/70 dark:text-[#F6F8F1]/70">Rekan Masuk Kerja:</span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E9B501]/20 dark:bg-[#E9B501]/15 text-[#060057] dark:text-[#FCD34D] font-mono border border-[#E9B501]/50 dark:border-[#E9B501]/30">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>
-              {data.presentCount} / {data.totalMembers} Pegawai
+        <div className="mt-3.5 pt-3 border-t border-border-subtle flex flex-col gap-2">
+          <div className="flex items-center justify-between text-xs font-medium">
+            <span className="text-ink-secondary">Rekan Masuk Kerja</span>
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-ink">
+              <CheckCircle2 className="h-3.5 w-3.5 text-signal-ok" />
+              <span>
+                {data.presentCount} / {data.totalMembers} ({presencePct}%)
+              </span>
             </span>
-          </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-surface-subtle overflow-hidden">
+            <div
+              className="h-full rounded-full bg-signal-ok transition-all duration-300"
+              style={{ width: `${presencePct}%` }}
+            />
+          </div>
         </div>
       </section>
 
-      {/* Search Input */}
+      {/* Search */}
       <div className="relative">
-        <Search className="h-4 w-4 text-[#060057]/40 dark:text-[#F6F8F1]/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Cari nama atau divisi rekan..."
-          className="w-full pl-9 pr-3.5 py-2.5 text-xs font-medium bg-white dark:bg-[#141926] border border-[#060057]/15 dark:border-white/10 rounded-xl text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/40 dark:placeholder:text-[#F6F8F1]/40 focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/25"
+          className="w-full pl-9 pr-3 h-10 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
         />
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex bg-white dark:bg-[#141926] p-1 rounded-xl border border-[#060057]/10 dark:border-white/10">
+      <div className="grid grid-cols-3 bg-surface-subtle p-1 rounded-lg border border-border-subtle">
         <button
           type="button"
           onClick={() => setActiveTab("ALL")}
-          className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+          className={`py-1.5 text-xs font-semibold rounded-md transition-colors ${
             activeTab === "ALL"
-              ? "bg-[#060057] dark:bg-[#1B2234] text-white dark:text-[#F6F8F1] border border-transparent dark:border-white/10 shadow-xs"
-              : "text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+              ? "bg-surface text-ink border border-border"
+              : "text-ink-secondary hover:text-ink border border-transparent"
           }`}
         >
           Semua ({data.totalMembers})
@@ -118,10 +130,10 @@ export function TeamPresenceView({
         <button
           type="button"
           onClick={() => setActiveTab("PRESENT")}
-          className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+          className={`py-1.5 text-xs font-semibold rounded-md transition-colors ${
             activeTab === "PRESENT"
-              ? "bg-emerald-600 text-white shadow-xs"
-              : "text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+              ? "bg-surface text-signal-ok border border-border"
+              : "text-ink-secondary hover:text-ink border border-transparent"
           }`}
         >
           Masuk ({data.presentCount})
@@ -129,10 +141,10 @@ export function TeamPresenceView({
         <button
           type="button"
           onClick={() => setActiveTab("ABSENT")}
-          className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+          className={`py-1.5 text-xs font-semibold rounded-md transition-colors ${
             activeTab === "ABSENT"
-              ? "bg-[#C92121] dark:bg-[#EF4444] text-white shadow-xs"
-              : "text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+              ? "bg-surface text-ink border border-border"
+              : "text-ink-secondary hover:text-ink border border-transparent"
           }`}
         >
           Belum ({Math.max(0, data.totalMembers - data.presentCount)})
@@ -140,67 +152,67 @@ export function TeamPresenceView({
       </div>
 
       {data.error && (
-        <div className="p-3 rounded-xl bg-[#C92121]/10 dark:bg-[#EF4444]/15 border border-[#C92121]/30 dark:border-[#EF4444]/30 text-xs font-semibold text-[#C92121] dark:text-[#EF4444]">
+        <div className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger">
           {data.error}
         </div>
       )}
 
-      {/* Member Cards List */}
-      <div className="flex flex-col gap-2">
+      {/* Member Directory Sheet */}
+      <div className="bg-surface border border-border rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-8 text-center flex flex-col items-center gap-2">
-            <Users className="h-7 w-7 text-[#060057]/25 dark:text-[#F6F8F1]/25" />
-            <p className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]">
+          <div className="p-8 text-center flex flex-col items-center gap-2">
+            <Users className="h-7 w-7 text-ink-muted" />
+            <p className="text-xs font-semibold text-ink">
               Tidak ada rekan ditemukan
             </p>
-            <p className="text-[11px] text-[#060057]/50 dark:text-[#F6F8F1]/50">
+            <p className="text-[11px] text-ink-secondary">
               Coba gunakan kata kunci pencarian yang lain.
             </p>
           </div>
         ) : (
-          filtered.map((member) => (
-            <div
-              key={member.id}
-              className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-xl p-3 flex items-center justify-between gap-3 shadow-xs transition-colors duration-150"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                {/* Avatar Initials */}
-                <div
-                  className={`h-9 w-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                    member.isPresent
-                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
-                      : "bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057]/60 dark:text-[#F6F8F1]/60 border border-[#060057]/15 dark:border-white/10"
-                  }`}
-                >
-                  {getInitials(member.full_name)}
+          <ul className="divide-y divide-border-subtle">
+            {filtered.map((member) => (
+              <li
+                key={member.id}
+                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-subtle/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`h-9 w-9 rounded-lg flex items-center justify-center font-mono font-semibold text-xs shrink-0 border ${
+                      member.isPresent
+                        ? "bg-signal-ok-bg text-signal-ok border-signal-ok-border"
+                        : "bg-surface-subtle text-ink-secondary border-border"
+                    }`}
+                  >
+                    {getInitials(member.full_name)}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink truncate">
+                      {member.full_name}
+                    </p>
+                    <p className="text-[11px] text-ink-secondary truncate">
+                      {member.department ? member.department : "Pegawai"}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1] truncate">
-                    {member.full_name}
-                  </p>
-                  <p className="text-[10px] text-[#060057]/55 dark:text-[#F6F8F1]/55 truncate">
-                    {member.department ? member.department : "Pegawai"}
-                  </p>
+                <div className="shrink-0">
+                  {member.isPresent ? (
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-signal-ok-bg text-signal-ok border border-signal-ok-border">
+                      <span className="h-1.5 w-1.5 rounded-full bg-signal-ok animate-pulse" />
+                      <span>Masuk Kerja</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-subtle text-ink-muted border border-border">
+                      <UserX className="h-3 w-3" />
+                      <span>Belum Hadir</span>
+                    </span>
+                  )}
                 </div>
-              </div>
-
-              {/* Status Badge */}
-              <div className="shrink-0">
-                {member.isPresent ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Masuk Kerja</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057]/50 dark:text-[#F6F8F1]/50 border border-[#060057]/15 dark:border-white/10">
-                    <UserX className="h-3 w-3" />
-                    <span>Belum Hadir</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          ))
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>

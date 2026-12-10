@@ -23,7 +23,6 @@ import type { Attendance } from "@/types/database";
 type AttendanceState = "NOT_CHECKED_IN" | "CHECKED_IN" | "COMPLETED";
 
 export default function AttendancePage() {
-  // 1. Live Clock State
   const [currentTime, setCurrentTime] = useState<string>("");
   const [currentDate, setCurrentDate] = useState<string>("");
 
@@ -53,7 +52,6 @@ export default function AttendancePage() {
     return () => clearInterval(timer);
   }, []);
 
-  // 2. Office & Attendance Backend Data
   const [officeConfig, setOfficeConfig] = useState<OfficeConfig>(DEFAULT_OFFICE);
   const [attendanceRecord, setAttendanceRecord] = useState<Attendance | null>(
     null
@@ -61,7 +59,6 @@ export default function AttendancePage() {
   const [isLoadingRecord, setIsLoadingRecord] = useState<boolean>(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // 3. Geolocation State
   const [userCoords, setUserCoords] = useState<{
     latitude: number;
     longitude: number;
@@ -73,7 +70,6 @@ export default function AttendancePage() {
   const [geoError, setGeoError] = useState<string | null>(null);
   const [isRefreshingGps, setIsRefreshingGps] = useState<boolean>(false);
 
-  // Request GPS (async callbacks only so effect stays safe from cascading renders)
   const requestLocation = useCallback(() => {
     if (!navigator.geolocation) {
       queueMicrotask(() => {
@@ -126,7 +122,6 @@ export default function AttendancePage() {
     requestLocation();
   };
 
-  // Load initial attendance state from Supabase
   const loadInitialData = useCallback(async () => {
     try {
       const data = await getTodayAttendance();
@@ -155,18 +150,15 @@ export default function AttendancePage() {
     requestLocation();
   }, [requestLocation]);
 
-  // Determine Attendance State
   const attendanceState: AttendanceState = !attendanceRecord
     ? "NOT_CHECKED_IN"
     : !attendanceRecord.clock_out
     ? "CHECKED_IN"
     : "COMPLETED";
 
-  // Form note & submission state
   const [note, setNote] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Format timestamp helper
   const formatTimeStr = (isoString?: string | null) => {
     if (!isoString) return "-";
     const date = new Date(isoString);
@@ -178,7 +170,6 @@ export default function AttendancePage() {
     });
   };
 
-  // Calculate work duration
   const calculateWorkHours = () => {
     if (!attendanceRecord?.clock_in || !attendanceRecord?.clock_out) return "-";
     const start = new Date(attendanceRecord.clock_in).getTime();
@@ -190,7 +181,6 @@ export default function AttendancePage() {
     return `${hours} jam ${minutes} menit`;
   };
 
-  // Clock In Handler
   const handleClockIn = async () => {
     if (!userCoords || geoStatus === "loading") {
       setActionError("Menunggu koordinat GPS yang akurat.");
@@ -219,7 +209,6 @@ export default function AttendancePage() {
     }
   };
 
-  // Clock Out Handler
   const handleClockOut = async () => {
     if (!userCoords || geoStatus === "loading") {
       setActionError("Menunggu koordinat GPS yang akurat.");
@@ -249,145 +238,139 @@ export default function AttendancePage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* 1. Live Digital Clock Card */}
-      <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs transition-colors duration-150">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#D74D0D] via-[#E9B501] to-[#060057] dark:from-[#FF6B2B] dark:via-[#FCD34D] dark:to-[#3B82F6]" />
+    <div className="flex flex-col gap-3.5">
+      {/* Unified Live Timecard & Geofence Sheet */}
+      <section className="bg-surface border border-border rounded-xl overflow-hidden transition-colors duration-150">
+        {/* Live Clock Header */}
         <div className="p-5 text-center">
-          <p className="text-xs font-bold text-[#060057]/55 dark:text-[#F6F8F1]/60 uppercase tracking-wider">
+          <p className="text-xs font-medium text-ink-secondary">
             {currentDate || "Memuat tanggal..."}
           </p>
-          <div className="my-2 flex items-center justify-center gap-2">
-            <span className="font-mono tabular-nums text-4xl font-black tracking-tight text-[#060057] dark:text-[#F6F8F1]">
+          <div className="my-2.5 flex items-baseline justify-center gap-2">
+            <span className="font-mono tabular-nums text-[40px] leading-none font-semibold tracking-[-0.03em] text-ink">
               {currentTime || "--:--:--"}
             </span>
-            <span className="text-xs font-bold text-[#060057] dark:text-[#FCD34D] bg-[#E9B501]/25 dark:bg-[#E9B501]/20 px-2 py-0.5 rounded-md border border-[#E9B501]/50 dark:border-[#E9B501]/30">
+            <span className="text-[11px] font-semibold text-accent bg-accent-soft px-2 py-0.5 rounded-md border border-accent-border">
               WIB
             </span>
           </div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] text-[#060057]/75 dark:text-[#F6F8F1]/80 font-semibold bg-[#F6F8F1] dark:bg-[#1B2234] px-3 py-1 rounded-full border border-[#060057]/10 dark:border-white/10">
-            <Building className="h-3.5 w-3.5 text-[#D74D0D] dark:text-[#FF6B2B]" />
+          <div className="inline-flex items-center gap-1.5 text-xs text-ink-secondary font-medium bg-surface-subtle px-3 py-1 rounded-full border border-border-subtle">
+            <Building className="h-3.5 w-3.5 text-accent shrink-0" />
             <span>Kantor Utama (Radius {officeConfig.radiusMeters}m)</span>
           </div>
         </div>
-      </section>
 
-      {/* 2. GPS Status Card */}
-      <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs transition-colors duration-150">
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-[#D74D0D] dark:text-[#FF6B2B]" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#060057]/60 dark:text-[#F6F8F1]/60">
-              Validasi Lokasi (GPS)
-            </h2>
+        {/* Integrated GPS Validation Band */}
+        <div className="border-t border-border-subtle p-4 bg-surface-subtle/40">
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-accent" />
+              <h2 className="text-xs font-semibold text-ink">
+                Validasi Lokasi GPS
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={handleRefreshLocation}
+              disabled={isRefreshingGps}
+              aria-label="Refresh Lokasi"
+              className="h-7 w-7 rounded-md border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle disabled:opacity-50 flex items-center justify-center transition-colors"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  isRefreshingGps ? "animate-spin text-accent" : ""
+                }`}
+              />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleRefreshLocation}
-            disabled={isRefreshingGps}
-            aria-label="Refresh Lokasi"
-            className="p-1.5 rounded-lg border border-[#060057]/15 dark:border-white/10 text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] disabled:opacity-50 transition-colors"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${
-                isRefreshingGps ? "animate-spin text-[#D74D0D] dark:text-[#FF6B2B]" : ""
-              }`}
-            />
-          </button>
+
+          {geoStatus === "loading" && (
+            <div className="flex items-center gap-2.5 p-3 bg-surface rounded-lg border border-border">
+              <RefreshCw className="h-4 w-4 text-accent animate-spin shrink-0" />
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold text-ink">
+                  Mencari sinyal GPS...
+                </span>
+                <span className="text-[11px] text-ink-secondary">
+                  Menghitung jarak ke titik kantor
+                </span>
+              </div>
+            </div>
+          )}
+
+          {geoStatus === "inside" && (
+            <div className="flex items-start gap-2.5 p-3 bg-signal-ok-bg border border-signal-ok-border rounded-lg">
+              <ShieldCheck className="h-4 w-4 text-signal-ok shrink-0 mt-0.5" />
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold text-ink leading-snug">
+                  Di dalam radius kantor ({geoDistance ?? 0} meter)
+                </span>
+                <span className="text-[11px] text-signal-ok mt-0.5">
+                  Koordinat terverifikasi dalam zona aman presensi.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {geoStatus === "outside" && (
+            <div className="flex items-start gap-2.5 p-3 bg-signal-warn-bg border border-signal-warn-border rounded-lg">
+              <AlertTriangle className="h-4 w-4 text-signal-warn shrink-0 mt-0.5" />
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold text-ink leading-snug">
+                  Di luar radius kantor ({geoDistance ?? 0} meter)
+                </span>
+                <span className="text-[11px] text-signal-warn mt-0.5">
+                  Jarak Anda melebihi batas radius {officeConfig.radiusMeters}m.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {geoStatus === "error" && (
+            <div className="flex items-start gap-2.5 p-3 bg-signal-danger-bg border border-signal-danger-border rounded-lg">
+              <AlertTriangle className="h-4 w-4 text-signal-danger shrink-0 mt-0.5" />
+              <div className="flex-1 flex flex-col">
+                <span className="text-xs font-semibold text-signal-danger leading-snug">
+                  Gagal Mendapatkan Lokasi
+                </span>
+                <span className="text-[11px] text-ink-secondary mt-0.5">
+                  {geoError || "Pastikan GPS aktif dan izin lokasi diizinkan."}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRefreshLocation}
+                  className="mt-1.5 text-xs font-semibold text-signal-danger underline self-start"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* State: GPS Loading */}
-        {geoStatus === "loading" && (
-          <div className="flex items-center gap-3 p-3 bg-[#F6F8F1] dark:bg-[#1B2234] rounded-xl border border-[#060057]/10 dark:border-white/10">
-            <RefreshCw className="h-4 w-4 text-[#D74D0D] dark:text-[#FF6B2B] animate-spin shrink-0" />
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold text-[#060057] dark:text-[#F6F8F1]">
-                Mencari sinyal GPS...
-              </span>
-              <span className="text-[11px] text-[#060057]/55 dark:text-[#F6F8F1]/55">
-                Menghitung jarak ke titik kantor
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* State: Inside Geofence */}
-        {geoStatus === "inside" && (
-          <div className="flex items-start gap-3 p-3 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl">
-            <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            <div className="flex flex-col">
-              <span className="text-sm font-bold text-emerald-900 dark:text-emerald-200 leading-tight">
-                Di dalam radius kantor ({geoDistance ?? 0} meter)
-              </span>
-              <span className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
-                Koordinat terverifikasi dalam zona aman presensi.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* State: Outside Geofence */}
-        {geoStatus === "outside" && (
-          <div className="flex items-start gap-3 p-3 bg-[#E9B501]/15 dark:bg-[#E9B501]/10 border border-[#E9B501]/50 dark:border-[#E9B501]/30 rounded-xl">
-            <AlertTriangle className="h-5 w-5 text-[#D74D0D] dark:text-[#FF6B2B] shrink-0 mt-0.5" />
-            <div className="flex flex-col">
-              <span className="text-sm font-bold text-[#060057] dark:text-[#FCD34D] leading-tight">
-                Di luar radius kantor ({geoDistance ?? 0} meter)
-              </span>
-              <span className="text-[11px] text-[#060057]/75 dark:text-[#F6F8F1]/80 mt-0.5">
-                Jarak Anda melebihi batas radius {officeConfig.radiusMeters}m.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* State: GPS Error / Permission Denied */}
-        {geoStatus === "error" && (
-          <div className="flex items-start gap-3 p-3 bg-[#C92121]/10 dark:bg-[#EF4444]/15 border border-[#C92121]/30 dark:border-[#EF4444]/30 rounded-xl">
-            <AlertTriangle className="h-5 w-5 text-[#C92121] dark:text-[#EF4444] shrink-0 mt-0.5" />
-            <div className="flex-1 flex flex-col">
-              <span className="text-sm font-bold text-[#C92121] dark:text-[#EF4444] leading-tight">
-                Gagal Mendapatkan Lokasi
-              </span>
-              <span className="text-[11px] text-[#C92121]/90 dark:text-[#EF4444]/90 mt-0.5">
-                {geoError || "Pastikan GPS aktif dan izin lokasi diizinkan."}
-              </span>
-              <button
-                type="button"
-                onClick={handleRefreshLocation}
-                className="mt-2 text-xs font-bold text-[#C92121] dark:text-[#EF4444] underline self-start"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          </div>
-        )}
       </section>
 
-      {/* Action Error Alert */}
       {actionError && (
-        <div className="p-3 rounded-xl bg-[#C92121]/10 dark:bg-[#EF4444]/15 border border-[#C92121]/30 dark:border-[#EF4444]/30 flex items-start gap-2.5 text-[#C92121] dark:text-[#EF4444] text-xs font-medium">
-          <AlertCircle className="h-4 w-4 text-[#C92121] dark:text-[#EF4444] shrink-0 mt-0.5" />
-          <span className="leading-tight">{actionError}</span>
+        <div className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2 text-signal-danger text-xs font-medium">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span className="leading-relaxed">{actionError}</span>
         </div>
       )}
 
-      {/* 3. Action Section by Attendance State */}
+      {/* Action Section */}
       {isLoadingRecord ? (
-        <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col gap-3 animate-pulse">
-          <div className="h-4 w-40 bg-[#060057]/10 dark:bg-white/10 rounded-md" />
-          <div className="h-16 w-full bg-[#060057]/5 dark:bg-white/5 rounded-xl" />
-          <div className="h-13 w-full bg-[#060057]/15 dark:bg-white/15 rounded-xl" />
+        <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3 animate-pulse">
+          <div className="h-4 w-40 bg-surface-subtle rounded" />
+          <div className="h-16 w-full bg-surface-subtle rounded-lg" />
+          <div className="h-11 w-full bg-surface-subtle rounded-lg" />
         </div>
       ) : (
         <>
-          {/* STATE 1: NOT CHECKED IN */}
           {attendanceState === "NOT_CHECKED_IN" && (
-            <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col gap-3 transition-colors duration-150">
-              <div className="flex flex-col gap-1">
+            <section className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3.5 transition-colors duration-150">
+              <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="attendance-note"
-                  className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
+                  className="text-xs font-semibold text-ink"
                 >
                   Keterangan Hari Ini (Opsional)
                 </label>
@@ -397,7 +380,7 @@ export default function AttendancePage() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Contoh: Bekerja di Divisi Tech, Lantai 3..."
-                  className="w-full text-sm p-3 border border-[#060057]/15 dark:border-white/10 rounded-xl bg-[#F6F8F1]/40 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/20 focus:border-[#D74D0D] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/35 dark:placeholder:text-[#F6F8F1]/30 transition"
+                  className="w-full text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -405,50 +388,49 @@ export default function AttendancePage() {
                 type="button"
                 onClick={handleClockIn}
                 disabled={geoStatus === "loading" || isSubmitting}
-                className="w-full h-13 min-h-[52px] bg-[#D74D0D] hover:bg-[#b83e08] dark:bg-[#FF6B2B] dark:hover:bg-[#e05517] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-white font-bold text-base rounded-xl flex items-center justify-center gap-2 shadow-sm shadow-[#D74D0D]/25 transition-all"
+                className="w-full h-12 bg-accent hover:bg-accent-hover active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-accent-fg font-semibold text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
               >
                 {isSubmitting ? (
-                  <RefreshCw className="h-5 w-5 animate-spin" />
+                  <RefreshCw className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
                     <span>Clock In Sekarang</span>
-                    <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                    <ArrowRight className="h-4 w-4" />
                   </>
                 )}
               </button>
 
               {geoStatus === "loading" && (
-                <p className="text-[11px] text-center text-[#060057]/50 dark:text-[#F6F8F1]/50 font-medium">
+                <p className="text-[11px] text-center text-ink-muted">
                   Menunggu akurasi GPS sebelum dapat melakukan absensi...
                 </p>
               )}
             </section>
           )}
 
-          {/* STATE 2: CHECKED IN (BELUM PULANG) */}
           {attendanceState === "CHECKED_IN" && (
-            <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col gap-4 transition-colors duration-150">
-              <div className="flex items-center justify-between pb-3 border-b border-[#060057]/10 dark:border-white/10">
+            <section className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3.5 transition-colors duration-150">
+              <div className="flex items-center justify-between pb-3 border-b border-border-subtle gap-3">
                 <div className="flex flex-col">
-                  <span className="text-[11px] uppercase tracking-wider text-[#060057]/50 dark:text-[#F6F8F1]/50 font-bold">
-                    Status Kehadiran
+                  <span className="text-xs text-ink-secondary">
+                    Jam Masuk
                   </span>
-                  <span className="text-base font-extrabold text-[#060057] dark:text-[#F6F8F1] mt-0.5">
-                    Jam Masuk: {formatTimeStr(attendanceRecord?.clock_in)} WIB
+                  <span className="text-base font-mono tabular-nums font-semibold text-ink mt-0.5">
+                    {formatTimeStr(attendanceRecord?.clock_in)} WIB
                   </span>
                 </div>
 
                 <div className="flex flex-col items-end gap-1">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-signal-ok-bg text-signal-ok border border-signal-ok-border">
+                    <span className="h-1.5 w-1.5 rounded-full bg-signal-ok animate-pulse" />
                     Sudah Masuk
                   </span>
                   {attendanceRecord?.status && (
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
                         attendanceRecord.status === "ONTIME"
-                          ? "bg-[#060057]/10 dark:bg-[#1B2234] text-[#060057] dark:text-[#F6F8F1]"
-                          : "bg-[#E9B501]/25 dark:bg-[#E9B501]/15 text-[#7d6000] dark:text-[#FCD34D]"
+                          ? "bg-surface-subtle text-ink-secondary border-border"
+                          : "bg-signal-warn-bg text-signal-warn border-signal-warn-border"
                       }`}
                     >
                       {attendanceRecord.status === "ONTIME"
@@ -460,23 +442,23 @@ export default function AttendancePage() {
               </div>
 
               {attendanceRecord?.is_out_of_area && (
-                <div className="bg-[#C92121]/10 dark:bg-[#EF4444]/15 border border-[#C92121]/25 dark:border-[#EF4444]/30 p-2.5 rounded-lg text-xs text-[#C92121] dark:text-[#EF4444] font-medium flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#C92121] dark:text-[#EF4444]" />
+                <div className="bg-signal-danger-bg border border-signal-danger-border p-2.5 rounded-lg text-xs text-signal-danger font-medium flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>Clock-in tercatat di luar area kantor.</span>
                 </div>
               )}
 
               {attendanceRecord?.notes && (
-                <div className="bg-[#F6F8F1] dark:bg-[#0B0E17] p-2.5 rounded-lg border border-[#060057]/10 dark:border-white/10 text-xs text-[#060057]/80 dark:text-[#F6F8F1]/80">
-                  <span className="font-bold text-[#060057] dark:text-[#F6F8F1]">Catatan Masuk: </span>
+                <div className="bg-surface-subtle p-2.5 rounded-lg border border-border-subtle text-xs text-ink-secondary">
+                  <span className="font-semibold text-ink">Catatan Masuk: </span>
                   {attendanceRecord.notes}
                 </div>
               )}
 
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="checkout-note"
-                  className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1]"
+                  className="text-xs font-semibold text-ink"
                 >
                   Catatan Sebelum Pulang (Opsional)
                 </label>
@@ -486,7 +468,7 @@ export default function AttendancePage() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Ringkasan pekerjaan yang selesai hari ini..."
-                  className="w-full text-sm p-3 border border-[#060057]/15 dark:border-white/10 rounded-xl bg-[#F6F8F1]/40 dark:bg-[#0B0E17]/60 focus:bg-white dark:focus:bg-[#0B0E17] focus:outline-none focus:ring-2 focus:ring-[#060057]/20 focus:border-[#060057] text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/35 dark:placeholder:text-[#F6F8F1]/30 transition"
+                  className="w-full text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -494,10 +476,10 @@ export default function AttendancePage() {
                 type="button"
                 onClick={handleClockOut}
                 disabled={geoStatus === "loading" || isSubmitting}
-                className="w-full h-13 min-h-[52px] bg-[#060057] dark:bg-[#1B2234] hover:bg-[#04003d] dark:hover:bg-[#232B42] border border-transparent dark:border-white/10 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-white dark:text-[#F6F8F1] font-bold text-base rounded-xl flex items-center justify-center gap-2 shadow-sm shadow-[#060057]/25 transition-all"
+                className="w-full h-12 bg-rail text-rail-ink hover:opacity-90 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 font-semibold text-sm rounded-lg flex items-center justify-center gap-2 transition-opacity"
               >
                 {isSubmitting ? (
-                  <RefreshCw className="h-5 w-5 animate-spin" />
+                  <RefreshCw className="h-4 w-4 animate-spin" />
                 ) : (
                   <>
                     <span>Clock Out Pulang</span>
@@ -508,35 +490,34 @@ export default function AttendancePage() {
             </section>
           )}
 
-          {/* STATE 3: COMPLETED (SELESAI HARI INI) */}
           {attendanceState === "COMPLETED" && (
-            <section className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-5 shadow-xs flex flex-col gap-4 transition-colors duration-150">
-              <div className="flex items-center gap-2.5 text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 rounded-xl">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <section className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3.5 transition-colors duration-150">
+              <div className="flex items-center gap-2.5 bg-signal-ok-bg border border-signal-ok-border p-3 rounded-lg">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-signal-ok" />
                 <div className="flex flex-col">
-                  <span className="text-sm font-bold">
+                  <span className="text-sm font-semibold text-ink">
                     Kehadiran Hari Ini Selesai
                   </span>
-                  <span className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
-                    Data kehadiran dan jam kerja Anda telah tersimpan rapi di database.
+                  <span className="text-[11px] text-ink-secondary">
+                    Data kehadiran dan jam kerja Anda telah tersimpan rapi.
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-[#F6F8F1] dark:bg-[#0B0E17] p-3 rounded-xl border border-[#060057]/10 dark:border-white/10">
-                  <span className="text-[11px] text-[#060057]/55 dark:text-[#F6F8F1]/55 font-semibold block">
+                <div className="bg-surface-subtle p-3 rounded-lg border border-border-subtle">
+                  <span className="text-[11px] text-ink-secondary block">
                     Jam Masuk
                   </span>
-                  <span className="text-sm font-extrabold text-[#060057] dark:text-[#F6F8F1]">
+                  <span className="text-sm font-mono tabular-nums font-semibold text-ink block mt-0.5">
                     {formatTimeStr(attendanceRecord?.clock_in)} WIB
                   </span>
                   {attendanceRecord?.status && (
                     <span
-                      className={`inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                      className={`inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
                         attendanceRecord.status === "ONTIME"
-                          ? "bg-[#060057]/10 dark:bg-[#1B2234] text-[#060057] dark:text-[#F6F8F1]"
-                          : "bg-[#E9B501]/25 dark:bg-[#E9B501]/15 text-[#7d6000] dark:text-[#FCD34D]"
+                          ? "bg-surface text-ink-secondary border-border"
+                          : "bg-signal-warn-bg text-signal-warn border-signal-warn-border"
                       }`}
                     >
                       {attendanceRecord.status === "ONTIME"
@@ -545,33 +526,33 @@ export default function AttendancePage() {
                     </span>
                   )}
                 </div>
-                <div className="bg-[#F6F8F1] dark:bg-[#0B0E17] p-3 rounded-xl border border-[#060057]/10 dark:border-white/10">
-                  <span className="text-[11px] text-[#060057]/55 dark:text-[#F6F8F1]/55 font-semibold block">
+                <div className="bg-surface-subtle p-3 rounded-lg border border-border-subtle">
+                  <span className="text-[11px] text-ink-secondary block">
                     Jam Pulang
                   </span>
-                  <span className="text-sm font-extrabold text-[#060057] dark:text-[#F6F8F1]">
+                  <span className="text-sm font-mono tabular-nums font-semibold text-ink block mt-0.5">
                     {formatTimeStr(attendanceRecord?.clock_out)} WIB
                   </span>
-                  <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                  <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-signal-ok-bg text-signal-ok border border-signal-ok-border">
                     Selesai
                   </span>
                 </div>
               </div>
 
               {attendanceRecord?.notes && (
-                <div className="bg-[#F6F8F1]/60 dark:bg-[#0B0E17]/60 p-3 rounded-xl border border-[#060057]/10 dark:border-white/10 text-xs text-[#060057]/80 dark:text-[#F6F8F1]/80">
-                  <span className="font-bold text-[#060057] dark:text-[#F6F8F1] block mb-0.5">
+                <div className="bg-surface-subtle p-3 rounded-lg border border-border-subtle text-xs text-ink-secondary">
+                  <span className="font-semibold text-ink block mb-0.5">
                     Catatan Hari Ini:
                   </span>
                   {attendanceRecord.notes}
                 </div>
               )}
 
-              <div className="bg-[#060057]/5 dark:bg-[#1B2234] p-3 rounded-xl border border-[#060057]/10 dark:border-white/10 flex items-center justify-between">
-                <span className="text-xs text-[#060057]/70 dark:text-[#F6F8F1]/70 font-semibold">
-                  Total Durasi Kerja:
+              <div className="bg-accent-soft p-3 rounded-lg border border-accent-border flex items-center justify-between">
+                <span className="text-xs text-ink font-medium">
+                  Total Durasi Kerja
                 </span>
-                <span className="text-sm font-black text-[#D74D0D] dark:text-[#FF6B2B] font-mono">
+                <span className="text-sm font-mono tabular-nums font-semibold text-accent">
                   {calculateWorkHours()}
                 </span>
               </div>

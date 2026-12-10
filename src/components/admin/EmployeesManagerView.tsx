@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import {
   Users,
   Search,
@@ -103,42 +103,127 @@ export function EmployeesManagerView({
       (emp.department || "").toLowerCase().includes(q)
   );
 
+  const editFormContent = (empId: string) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <div>
+        <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          Departemen / Divisi
+        </label>
+        <input
+          type="text"
+          value={draftDept}
+          onChange={(e) => setDraftDept(e.target.value)}
+          placeholder="Contoh: Engineering"
+          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:outline-none focus:border-accent"
+        />
+      </div>
+
+      <div>
+        <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          Penempatan Kantor
+        </label>
+        <select
+          value={draftOfficeId}
+          onChange={(e) => setDraftOfficeId(e.target.value)}
+          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:outline-none focus:border-accent"
+        >
+          <option value="">Default Kantor Utama</option>
+          {offices.map((office) => (
+            <option key={office.id} value={office.id}>
+              {office.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          Role Akses
+        </label>
+        <select
+          value={draftRole}
+          onChange={(e) => setDraftRole(e.target.value as UserRole)}
+          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:outline-none focus:border-accent"
+        >
+          {ROLE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex items-center justify-between gap-2">
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+          <input
+            type="checkbox"
+            checked={draftActive}
+            onChange={(e) => setDraftActive(e.target.checked)}
+            className="h-4 w-4 accent-[var(--accent)]"
+          />
+          <span>Aktif</span>
+        </label>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleSave(empId)}
+            disabled={isPending}
+            className="h-9 px-3.5 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-fg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{isPending ? "..." : "Simpan"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={cancelEdit}
+            disabled={isPending}
+            aria-label="Batal"
+            className="h-9 w-9 rounded-lg border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle flex items-center justify-center transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-black text-[#060057] dark:text-[#F6F8F1] tracking-tight">
+          <h1 className="text-2xl font-semibold text-ink tracking-[-0.025em]">
             Manajemen Data Pegawai
           </h1>
-          <p className="text-xs text-[#060057]/60 dark:text-[#F6F8F1]/60 mt-0.5">
+          <p className="text-xs text-ink-secondary mt-1">
             Atur departemen, penempatan kantor, role akses, dan status aktif ({employees.length} terdaftar)
           </p>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="h-4 w-4 text-[#060057]/40 dark:text-[#F6F8F1]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama, ID, atau divisi..."
-            className="w-full pl-9 pr-3 py-2 text-xs font-medium bg-white dark:bg-[#141926] border border-[#060057]/15 dark:border-white/10 rounded-xl text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/40 dark:placeholder:text-[#F6F8F1]/40 focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/30"
+            className="w-full pl-9 pr-3 h-9 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
           />
         </div>
       </div>
 
       {!isHrAdmin && (
-        <div className="p-3.5 rounded-xl bg-[#E9B501]/20 dark:bg-[#E9B501]/15 border border-[#E9B501]/60 dark:border-[#E9B501]/40 text-xs font-semibold text-[#060057] dark:text-[#FCD34D]">
+        <div className="p-3.5 rounded-lg bg-signal-warn-bg border border-signal-warn-border text-xs font-medium text-signal-warn">
           Mode baca saja: akun Anda berstatus Supervisor. Hanya role HR Admin yang dapat mengubah data pegawai.
         </div>
       )}
 
       {feedback && (
         <div
-          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+          className={`p-3.5 rounded-lg border text-xs font-medium flex items-center gap-2 ${
             feedback.type === "success"
-              ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
-              : "bg-[#C92121]/10 dark:bg-[#EF4444]/15 border-[#C92121]/30 dark:border-[#EF4444]/30 text-[#C92121] dark:text-[#EF4444]"
+              ? "bg-signal-ok-bg border-signal-ok-border text-signal-ok"
+              : "bg-signal-danger-bg border-signal-danger-border text-signal-danger"
           }`}
         >
           {feedback.type === "success" ? (
@@ -150,152 +235,156 @@ export function EmployeesManagerView({
         </div>
       )}
 
-      <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden transition-colors duration-150">
+      <div className="bg-surface border border-border rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center flex flex-col items-center gap-2">
-            <Users className="h-8 w-8 text-[#060057]/25 dark:text-[#F6F8F1]/25" />
-            <p className="text-sm font-bold text-[#060057] dark:text-[#F6F8F1]">
+          <div className="p-12 text-center flex flex-col items-center gap-2">
+            <Users className="h-7 w-7 text-ink-muted" />
+            <p className="text-sm font-semibold text-ink">
               Tidak ada pegawai ditemukan
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#060057]/10 dark:divide-white/10">
-            {filtered.map((emp) => {
-              const isEditing = editingId === emp.id;
-
-              return (
-                <div key={emp.id} className="p-4">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-bold text-[#060057] dark:text-[#F6F8F1]">
-                          {emp.full_name}
-                        </p>
-                        <RoleBadge role={emp.role} />
-                        {!emp.is_active && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#C92121]/10 dark:bg-[#EF4444]/15 text-[#C92121] dark:text-[#EF4444] border border-[#C92121]/30 dark:border-[#EF4444]/30">
-                            Nonaktif
-                          </span>
+          <>
+            {/* Desktop Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-subtle/80 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <th className="py-2.5 px-4">Pegawai</th>
+                    <th className="py-2.5 px-3">ID</th>
+                    <th className="py-2.5 px-3">Divisi</th>
+                    <th className="py-2.5 px-3">Kantor</th>
+                    <th className="py-2.5 px-3">Role</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    {isHrAdmin && <th className="py-2.5 px-4 text-right">Aksi</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle text-xs">
+                  {filtered.map((emp) => {
+                    const isEditing = editingId === emp.id;
+                    return (
+                      <Fragment key={emp.id}>
+                        <tr
+                          className={`transition-colors ${
+                            isEditing
+                              ? "bg-accent-soft/45"
+                              : "hover:bg-surface-subtle/50"
+                          }`}
+                        >
+                          <td className="py-3 px-4 font-semibold text-ink text-[13px]">
+                            {emp.full_name}
+                          </td>
+                          <td className="py-3 px-3 font-mono text-ink-secondary">
+                            {emp.employee_id}
+                          </td>
+                          <td className="py-3 px-3 text-ink-secondary">
+                            {emp.department || "—"}
+                          </td>
+                          <td className="py-3 px-3 text-ink-secondary">
+                            {emp.office_id
+                              ? officeNameById.get(emp.office_id) || "Terpasang"
+                              : "Default"}
+                          </td>
+                          <td className="py-3 px-3">
+                            <RoleBadge role={emp.role} />
+                          </td>
+                          <td className="py-3 px-3">
+                            {emp.is_active ? (
+                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-signal-ok-bg text-signal-ok border border-signal-ok-border">
+                                <span className="h-1.5 w-1.5 rounded-full bg-signal-ok" />
+                                Aktif
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-signal-danger-bg text-signal-danger border border-signal-danger-border">
+                                Nonaktif
+                              </span>
+                            )}
+                          </td>
+                          {isHrAdmin && (
+                            <td className="py-3 px-4 text-right">
+                              {!isEditing && (
+                                <button
+                                  type="button"
+                                  onClick={() => startEdit(emp)}
+                                  className="h-8 px-2.5 rounded-lg border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle inline-flex items-center gap-1.5 transition-colors"
+                                >
+                                  <Pencil className="h-3 w-3 text-accent" />
+                                  <span>Edit</span>
+                                </button>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                        {isEditing && (
+                          <tr className="bg-surface-subtle/60">
+                            <td colSpan={isHrAdmin ? 7 : 6} className="px-4 py-4">
+                              {editFormContent(emp.id)}
+                            </td>
+                          </tr>
                         )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Stacked View */}
+            <div className="lg:hidden divide-y divide-border-subtle">
+              {filtered.map((emp) => {
+                const isEditing = editingId === emp.id;
+                return (
+                  <div key={emp.id} className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-ink">
+                            {emp.full_name}
+                          </p>
+                          <RoleBadge role={emp.role} />
+                          {!emp.is_active && (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-signal-danger-bg text-signal-danger border border-signal-danger-border">
+                              Nonaktif
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-ink-secondary mt-1">
+                          <span className="font-mono text-ink-muted">
+                            {emp.employee_id}
+                          </span>
+                          {` • Divisi: ${emp.department || "-"}`}
+                          {` • Kantor: ${
+                            emp.office_id
+                              ? officeNameById.get(emp.office_id) || "Terpasang"
+                              : "Default"
+                          }`}
+                        </p>
                       </div>
-                      <p className="text-xs text-[#060057]/60 dark:text-[#F6F8F1]/60 mt-1">
-                        <span className="font-mono font-bold text-[#D74D0D] dark:text-[#FF6B2B]">
-                          {emp.employee_id}
-                        </span>
-                        {` • Divisi: ${emp.department || "-"}`}
-                        {` • Kantor: ${
-                          emp.office_id
-                            ? officeNameById.get(emp.office_id) || "Terpasang"
-                            : "Default"
-                        }`}
-                      </p>
+
+                      {isHrAdmin && !isEditing && (
+                        <button
+                          type="button"
+                          onClick={() => startEdit(emp)}
+                          className="h-8 px-2.5 rounded-lg border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle flex items-center gap-1.5 shrink-0"
+                        >
+                          <Pencil className="h-3 w-3 text-accent" />
+                          <span>Edit</span>
+                        </button>
+                      )}
                     </div>
 
-                    {isHrAdmin && !isEditing && (
-                      <button
-                        type="button"
-                        onClick={() => startEdit(emp)}
-                        className="self-start md:self-auto px-3 py-1.5 rounded-xl border border-[#060057]/15 dark:border-white/10 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] flex items-center gap-1.5 transition-colors"
-                      >
-                        <Pencil className="h-3.5 w-3.5 text-[#D74D0D] dark:text-[#FF6B2B]" />
-                        <span>Edit</span>
-                      </button>
+                    {isEditing && (
+                      <div className="mt-4 pt-4 border-t border-border-subtle">
+                        {editFormContent(emp.id)}
+                      </div>
                     )}
                   </div>
-
-                  {isEditing && (
-                    <div className="mt-4 pt-4 border-t border-dashed border-[#060057]/10 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#060057]/70 dark:text-[#F6F8F1]/70 mb-1">
-                          Departemen / Divisi
-                        </label>
-                        <input
-                          type="text"
-                          value={draftDept}
-                          onChange={(e) => setDraftDept(e.target.value)}
-                          placeholder="Contoh: Engineering"
-                          className="w-full px-3 py-2 rounded-xl bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/15 dark:border-white/10 text-xs font-semibold text-[#060057] dark:text-[#F6F8F1] focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/30"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#060057]/70 dark:text-[#F6F8F1]/70 mb-1">
-                          Penempatan Kantor
-                        </label>
-                        <select
-                          value={draftOfficeId}
-                          onChange={(e) => setDraftOfficeId(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/15 dark:border-white/10 text-xs font-semibold text-[#060057] dark:text-[#F6F8F1] focus:outline-none"
-                        >
-                          <option value="">Default Kantor Utama</option>
-                          {offices.map((office) => (
-                            <option key={office.id} value={office.id}>
-                              {office.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#060057]/70 dark:text-[#F6F8F1]/70 mb-1">
-                          Role Akses
-                        </label>
-                        <select
-                          value={draftRole}
-                          onChange={(e) =>
-                            setDraftRole(e.target.value as UserRole)
-                          }
-                          className="w-full px-3 py-2 rounded-xl bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/15 dark:border-white/10 text-xs font-semibold text-[#060057] dark:text-[#F6F8F1] focus:outline-none"
-                        >
-                          {ROLE_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="inline-flex items-center gap-2 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={draftActive}
-                            onChange={(e) => setDraftActive(e.target.checked)}
-                            className="h-4 w-4 accent-[#D74D0D] dark:accent-[#FF6B2B]"
-                          />
-                          <span>Aktif</span>
-                        </label>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleSave(emp.id)}
-                            disabled={isPending}
-                            className="px-3 py-2 rounded-xl bg-[#060057] dark:bg-[#1B2234] border border-transparent dark:border-white/10 hover:bg-[#060057]/90 dark:hover:bg-[#232B42] disabled:opacity-50 text-white dark:text-[#F6F8F1] text-xs font-bold flex items-center gap-1.5"
-                          >
-                            <Save className="h-3.5 w-3.5" />
-                            <span>{isPending ? "..." : "Simpan"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={cancelEdit}
-                            disabled={isPending}
-                            aria-label="Batal"
-                            className="p-2 rounded-xl border border-[#060057]/15 dark:border-white/10 text-[#060057]/60 dark:text-[#F6F8F1]/60 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234]"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
     </div>
   );
 }
-

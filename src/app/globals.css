@@ -2,50 +2,161 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Primary Light Theme — CUBE Brand Palette (Navy, Orange, Gold, Sage-Ivory) */
 :root {
   --canvas: #f6f8f1;
-  --brand-orange: #d74d0d;
-  --brand-red: #c92121;
-  --brand-gold: #e9b501;
-  --brand-navy: #060057;
+  --surface: #ffffff;
+  --surface-subtle: #ecefe5;
+  --surface-hover: #e2e6d9;
+
+  /* Committed CUBE Navy Shell Rail */
+  --rail: #060057;
+  --rail-surface: #0e086e;
+  --rail-hover: #171082;
+  --rail-border: rgba(255, 255, 255, 0.12);
+  --rail-ink: #f6f8f1;
+  --rail-muted: #b6badd;
+
+  /* Typography & Hairline Rules */
+  --ink: #060057;
+  --ink-secondary: #464378;
+  --ink-muted: #686691;
+  --border: rgba(6, 0, 87, 0.14);
+  --border-subtle: rgba(6, 0, 87, 0.08);
+
+  /* Operational Accents (CUBE Orange) */
+  --accent: #d74d0d;
+  --accent-hover: #b83e08;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(215, 77, 13, 0.1);
+  --accent-border: rgba(215, 77, 13, 0.28);
+
+  /* Semantic Operational Signals */
+  --signal-ok: #15803d;
+  --signal-ok-bg: #ecfdf5;
+  --signal-ok-border: #bbf7d0;
+
+  --signal-warn: #8f6a00;
+  --signal-warn-bg: rgba(233, 181, 1, 0.18);
+  --signal-warn-border: rgba(233, 181, 1, 0.5);
+
+  --signal-danger: #c92121;
+  --signal-danger-bg: rgba(201, 33, 33, 0.1);
+  --signal-danger-border: rgba(201, 33, 33, 0.28);
+
+  --signal-info: #0369a1;
+  --signal-info-bg: rgba(14, 165, 233, 0.1);
+  --signal-info-border: rgba(14, 165, 233, 0.26);
+
+  --focus-ring: #d74d0d;
   --scrollbar-thumb: rgba(6, 0, 87, 0.18);
   --scrollbar-track: transparent;
 }
 
+/* Optional Dark Theme — CUBE Night Palette */
 .dark {
   --canvas: #0b0e17;
-  --brand-orange: #ff6b2b;
-  --brand-red: #ef4444;
-  --brand-gold: #fcd34d;
-  --brand-navy: #3b82f6;
+  --surface: #141926;
+  --surface-subtle: #1b2234;
+  --surface-hover: #232b42;
+
+  --rail: #070a12;
+  --rail-surface: #141926;
+  --rail-hover: #1b2234;
+  --rail-border: rgba(255, 255, 255, 0.1);
+  --rail-ink: #f6f8f1;
+  --rail-muted: #98a1b8;
+
+  --ink: #f6f8f1;
+  --ink-secondary: #a7b0c4;
+  --ink-muted: #7c859e;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+
+  --accent: #ff6b2b;
+  --accent-hover: #e05517;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(255, 107, 43, 0.15);
+  --accent-border: rgba(255, 107, 43, 0.35);
+
+  --signal-ok: #34d399;
+  --signal-ok-bg: rgba(16, 185, 129, 0.14);
+  --signal-ok-border: rgba(16, 185, 129, 0.3);
+
+  --signal-warn: #fcd34d;
+  --signal-warn-bg: rgba(233, 181, 1, 0.15);
+  --signal-warn-border: rgba(233, 181, 1, 0.35);
+
+  --signal-danger: #ef4444;
+  --signal-danger-bg: rgba(239, 68, 68, 0.15);
+  --signal-danger-border: rgba(239, 68, 68, 0.32);
+
+  --signal-info: #38bdf8;
+  --signal-info-bg: rgba(56, 189, 248, 0.14);
+  --signal-info-border: rgba(56, 189, 248, 0.3);
+
+  --focus-ring: #ff6b2b;
   --scrollbar-thumb: rgba(246, 248, 241, 0.18);
   --scrollbar-track: transparent;
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
-  --color-brand-orange: var(--brand-orange);
-  --color-brand-red: var(--brand-red);
-  --color-brand-gold: var(--brand-gold);
-  --color-brand-navy: var(--brand-navy);
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-rail: var(--rail);
+  --color-rail-surface: var(--rail-surface);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-border: var(--rail-border);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-muted: var(--rail-muted);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+  --color-signal-ok: var(--signal-ok);
+  --color-signal-ok-bg: var(--signal-ok-bg);
+  --color-signal-ok-border: var(--signal-ok-border);
+  --color-signal-warn: var(--signal-warn);
+  --color-signal-warn-bg: var(--signal-warn-bg);
+  --color-signal-warn-border: var(--signal-warn-border);
+  --color-signal-danger: var(--signal-danger);
+  --color-signal-danger-bg: var(--signal-danger-bg);
+  --color-signal-danger-border: var(--signal-danger-border);
+  --color-signal-info: var(--signal-info);
+  --color-signal-info-bg: var(--signal-info-bg);
+  --color-signal-info-border: var(--signal-info-border);
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 body {
   background-color: var(--canvas);
-  caret-color: var(--brand-orange);
+  color: var(--ink);
+  caret-color: var(--accent);
   text-underline-offset: 3px;
 }
 
 /* Accessible keyboard focus indicator aligned with CUBE palette */
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--brand-orange);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

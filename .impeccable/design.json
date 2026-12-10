@@ -1,0 +1,39 @@
+{
+  "name": "CUBE Architectural Ledger",
+  "mode": "operate",
+  "defaultTheme": "light",
+  "fonts": {
+    "sans": "Hanken Grotesk",
+    "mono": "JetBrains Mono"
+  },
+  "tokens": {
+    "light": {
+      "canvas": "#F6F8F1",
+      "surface": "#FFFFFF",
+      "surfaceSubtle": "#ECEFE5",
+      "rail": "#060057",
+      "ink": "#060057",
+      "inkSecondary": "#464378",
+      "inkMuted": "#686691",
+      "accent": "#D74D0D",
+      "signalOk": "#15803D",
+      "signalWarn": "#E9B501",
+      "signalDanger": "#C92121",
+      "signalInfo": "#0369A1"
+    },
+    "dark": {
+      "canvas": "#0B0E17",
+      "surface": "#141926",
+      "surfaceSubtle": "#1B2234",
+      "rail": "#070A12",
+      "ink": "#F6F8F1",
+      "inkSecondary": "#A7B0C4",
+      "inkMuted": "#7C859E",
+      "accent": "#FF6B2B",
+      "signalOk": "#34D399",
+      "signalWarn": "#FCD34D",
+      "signalDanger": "#EF4444",
+      "signalInfo": "#38BDF8"
+    }
+  }
+}

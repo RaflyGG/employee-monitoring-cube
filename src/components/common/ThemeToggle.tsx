@@ -6,9 +6,14 @@ import { Sun, Moon } from "lucide-react";
 interface ThemeToggleProps {
   className?: string;
   showLabel?: boolean;
+  variant?: "default" | "rail";
 }
 
-export function ThemeToggle({ className = "", showLabel = false }: ThemeToggleProps) {
+export function ThemeToggle({
+  className = "",
+  showLabel = false,
+  variant = "default",
+}: ThemeToggleProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [mounted, setMounted] = useState(false);
 
@@ -37,16 +42,19 @@ export function ThemeToggle({ className = "", showLabel = false }: ThemeTogglePr
   };
 
   if (!mounted) {
-    // Avoid hydration mismatch by rendering placeholder with matching dimensions
     return (
       <div
-        className={`h-9 w-9 rounded-xl border border-transparent ${className}`}
+        className={`h-8 w-8 rounded-lg border border-transparent ${className}`}
         aria-hidden="true"
       />
     );
   }
 
   const isDark = theme === "dark";
+  const variantClass =
+    variant === "rail"
+      ? "border-rail-border bg-rail-surface text-rail-muted hover:text-rail-ink hover:bg-rail-hover"
+      : "border-border bg-surface text-ink-secondary hover:text-ink hover:bg-surface-subtle";
 
   return (
     <button
@@ -54,19 +62,15 @@ export function ThemeToggle({ className = "", showLabel = false }: ThemeTogglePr
       onClick={toggleTheme}
       aria-label={isDark ? "Aktifkan Mode Terang" : "Aktifkan Mode Malam"}
       title={isDark ? "Mode Terang" : "Mode Malam"}
-      className={`h-9 px-2.5 rounded-xl border transition-all flex items-center justify-center gap-2 group ${
-        isDark
-          ? "border-white/10 bg-[#1B2234] text-[#FCD34D] hover:bg-[#232B42] hover:border-white/20"
-          : "border-[#060057]/15 bg-white text-[#060057]/70 hover:text-[#060057] hover:bg-[#F6F8F1] hover:border-[#060057]/30"
-      } ${className}`}
+      className={`h-8 px-2 rounded-lg border transition-colors flex items-center justify-center gap-2 group ${variantClass} ${className}`}
     >
       {isDark ? (
-        <Sun className="h-4 w-4 shrink-0 transition-transform group-hover:rotate-45" />
+        <Sun className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:rotate-45" />
       ) : (
-        <Moon className="h-4 w-4 shrink-0 transition-transform group-hover:-rotate-12" />
+        <Moon className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-rotate-12" />
       )}
       {showLabel && (
-        <span className="text-xs font-bold tracking-tight">
+        <span className="text-xs font-medium tracking-tight">
           {isDark ? "Mode Malam" : "Mode Terang"}
         </span>
       )}

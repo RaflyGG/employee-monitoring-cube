@@ -43,33 +43,33 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057] dark:text-[#F6F8F1] flex flex-col lg:flex-row transition-colors duration-150">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#141926] border-r border-[#060057]/10 dark:border-white/10 z-30 transition-colors duration-150">
-        <div className="p-5 border-b border-[#060057]/10 dark:border-white/10 flex items-center gap-3">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col lg:flex-row transition-colors duration-150">
+      {/* Committed Deep Pine-Slate Desktop Sidebar Rail */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-rail text-rail-ink border-r border-rail-border z-30">
+        <div className="px-4 py-4 border-b border-rail-border flex items-center gap-3">
           <Image
             src="/cube-icon.png"
             alt="CUBE Logo"
-            width={36}
-            height={36}
+            width={32}
+            height={32}
             className="object-contain shrink-0"
             unoptimized
             priority
           />
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-sm font-black tracking-wider text-[#060057] dark:text-[#F6F8F1]">
+              <span className="font-mono text-xs font-bold tracking-wider text-rail-ink">
                 CUBE ADMIN
               </span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D74D0D] dark:bg-[#FF6B2B]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             </div>
-            <span className="text-[11px] font-medium text-[#060057]/60 dark:text-[#F6F8F1]/60">
-              Employee Monitoring
+            <span className="text-[11px] text-rail-muted truncate">
+              Employee Management
             </span>
           </div>
         </div>
 
-        <nav className="flex-1 p-3 flex flex-col gap-1">
+        <nav aria-label="Navigasi Admin" className="flex-1 p-3 flex flex-col gap-1">
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -77,15 +77,16 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
                   isActive
-                    ? "bg-[#060057] dark:bg-[#1B2234] text-white dark:text-[#F6F8F1] border border-transparent dark:border-white/10 shadow-xs"
-                    : "text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] hover:text-[#060057] dark:hover:text-[#F6F8F1]"
+                    ? "bg-accent text-accent-fg"
+                    : "text-rail-muted hover:bg-rail-surface hover:text-rail-ink"
                 }`}
               >
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    isActive ? "text-[#E9B501] dark:text-[#FCD34D]" : "text-[#060057]/55 dark:text-[#F6F8F1]/55"
+                    isActive ? "text-accent-fg" : "text-rail-muted"
                   }`}
                 />
                 <span>{item.label}</span>
@@ -94,9 +95,9 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#060057]/10 dark:border-white/10 flex flex-col gap-3">
-          <div className="bg-[#F6F8F1] dark:bg-[#0B0E17] rounded-xl p-3 border border-[#060057]/10 dark:border-white/10">
-            <p className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1] truncate">
+        <div className="p-3 border-t border-rail-border flex flex-col gap-2.5">
+          <div className="bg-rail-surface rounded-lg p-3 border border-rail-border">
+            <p className="text-xs font-semibold text-rail-ink truncate">
               {userName}
             </p>
             <div className="mt-1.5">
@@ -104,32 +105,32 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <ThemeToggle className="w-full justify-center" showLabel />
+          <div className="flex flex-col gap-1">
+            <ThemeToggle variant="rail" className="w-full justify-start px-3" showLabel />
             <Link
               href="/reset-password"
-              className="w-full py-2 px-3 rounded-xl border border-[#060057]/15 dark:border-white/10 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-8 px-3 rounded-lg border border-rail-border bg-rail-surface text-xs font-medium text-rail-muted hover:text-rail-ink hover:bg-rail-hover flex items-center gap-2 transition-colors"
             >
-              <KeyRound className="h-3.5 w-3.5 text-[#060057]/60 dark:text-[#F6F8F1]/70" />
+              <KeyRound className="h-3.5 w-3.5 shrink-0" />
               <span>Ganti Password</span>
             </Link>
             <Link
               href="/"
-              className="w-full py-2 px-3 rounded-xl border border-[#060057]/15 dark:border-white/10 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-8 px-3 rounded-lg border border-rail-border bg-rail-surface text-xs font-medium text-rail-ink hover:bg-rail-hover flex items-center gap-2 transition-colors"
             >
-              <Smartphone className="h-3.5 w-3.5 text-[#D74D0D] dark:text-[#FF6B2B]" />
-              <span>Mode Absen Pegawai</span>
+              <Smartphone className="h-3.5 w-3.5 text-accent shrink-0" />
+              <span>Mode Pegawai</span>
             </Link>
             <button
               type="button"
               onClick={handleLogout}
               disabled={isPending}
-              className="w-full py-2 px-3 rounded-xl border border-[#C92121]/20 dark:border-[#EF4444]/30 text-xs font-bold text-[#C92121] dark:text-[#EF4444] hover:bg-[#C92121]/5 dark:hover:bg-[#EF4444]/10 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-8 px-3 rounded-lg text-xs font-medium text-rail-muted hover:text-red-300 hover:bg-red-500/10 disabled:opacity-50 flex items-center gap-2 transition-colors"
             >
               {isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
               ) : (
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>Keluar</span>
             </button>
@@ -137,47 +138,47 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
         </div>
       </aside>
 
-      {/* Mobile Header & Navigation */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white dark:bg-[#141926] border-b border-[#060057]/10 dark:border-white/10 transition-colors duration-150">
+      {/* Mobile Header & Navigation (Pine-Slate Identity) */}
+      <header className="lg:hidden sticky top-0 z-30 bg-rail text-rail-ink border-b border-rail-border">
         <div className="px-4 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Image
               src="/cube-icon.png"
               alt="CUBE Logo"
-              width={32}
-              height={32}
+              width={28}
+              height={28}
               className="object-contain shrink-0"
               unoptimized
               priority
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-mono text-xs font-black tracking-wider text-[#060057] dark:text-[#F6F8F1]">
+                <span className="font-mono text-xs font-bold tracking-wider text-rail-ink">
                   CUBE ADMIN
                 </span>
                 <RoleBadge role={role} />
               </div>
-              <p className="text-[11px] font-semibold text-[#060057]/65 dark:text-[#F6F8F1]/65 truncate max-w-[140px]">
+              <p className="text-[11px] text-rail-muted truncate max-w-[140px]">
                 {userName}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <ThemeToggle />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ThemeToggle variant="rail" />
             <Link
               href="/reset-password"
               aria-label="Ganti Password"
               title="Ganti Password"
-              className="h-9 w-9 rounded-lg border border-[#060057]/15 dark:border-white/10 flex items-center justify-center text-[#060057]/60 dark:text-[#F6F8F1]/70 hover:text-[#D74D0D] dark:hover:text-[#FF6B2B] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234]"
+              className="h-8 w-8 rounded-lg border border-rail-border bg-rail-surface flex items-center justify-center text-rail-muted hover:text-rail-ink transition-colors"
             >
               <KeyRound className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/"
-              className="h-9 px-2 rounded-lg border border-[#060057]/15 dark:border-white/10 text-[11px] font-bold text-[#060057] dark:text-[#F6F8F1] flex items-center gap-1 hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234]"
+              className="h-8 px-2.5 rounded-lg border border-rail-border bg-rail-surface text-xs font-medium text-rail-ink flex items-center gap-1.5 hover:bg-rail-hover transition-colors"
             >
-              <Smartphone className="h-3.5 w-3.5 text-[#D74D0D] dark:text-[#FF6B2B]" />
+              <Smartphone className="h-3.5 w-3.5 text-accent" />
               <span>Pegawai</span>
             </Link>
             <button
@@ -185,7 +186,7 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
               onClick={handleLogout}
               disabled={isPending}
               aria-label="Logout"
-              className="h-9 w-9 rounded-lg border border-[#C92121]/25 dark:border-[#EF4444]/30 flex items-center justify-center text-[#C92121] dark:text-[#EF4444] hover:bg-[#C92121]/5 dark:hover:bg-[#EF4444]/10"
+              className="h-8 w-8 rounded-lg border border-rail-border bg-rail-surface flex items-center justify-center text-rail-muted hover:text-red-300 transition-colors"
             >
               {isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -204,17 +205,13 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors ${
                   isActive
-                    ? "bg-[#060057] dark:bg-[#1B2234] text-white dark:text-[#F6F8F1] border border-transparent dark:border-white/10"
-                    : "bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057]/70 dark:text-[#F6F8F1]/70 border border-[#060057]/10 dark:border-white/10"
+                    ? "bg-accent text-accent-fg"
+                    : "bg-rail-surface text-rail-muted hover:text-rail-ink border border-rail-border"
                 }`}
               >
-                <Icon
-                  className={`h-3.5 w-3.5 ${
-                    isActive ? "text-[#E9B501] dark:text-[#FCD34D]" : "text-[#060057]/55 dark:text-[#F6F8F1]/55"
-                  }`}
-                />
+                <Icon className="h-3.5 w-3.5" />
                 <span>{item.label}</span>
               </Link>
             );
@@ -222,11 +219,10 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
         </nav>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 lg:pl-64">
-        <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">{children}</div>
+      {/* Main Workspace */}
+      <main className="flex-1 lg:pl-60 min-w-0">
+        <div className="max-w-[1360px] mx-auto p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
   );
 }
-

@@ -1,12 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import {
   Users,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  UserX,
   Search,
   RefreshCw,
   MapPin,
@@ -34,15 +30,6 @@ import { parseTaskSeverity } from "@/lib/markdown-tasks";
 import { getSeverityStyle } from "@/components/common/TaskSeverityBadge";
 
 type FilterKey = "ALL" | "PRESENT" | "ONTIME" | "LATE" | "OUT_OF_AREA" | "ABSENT";
-
-const FILTER_OPTIONS: { key: FilterKey; label: string }[] = [
-  { key: "ALL", label: "Semua" },
-  { key: "PRESENT", label: "Sudah Absen" },
-  { key: "ONTIME", label: "Tepat Waktu" },
-  { key: "LATE", label: "Terlambat" },
-  { key: "OUT_OF_AREA", label: "Luar Area" },
-  { key: "ABSENT", label: "Belum Absen" },
-];
 
 export function DailyMonitorView({
   initialData,
@@ -79,6 +66,19 @@ export function DailyMonitorView({
     });
   };
 
+  const onTimeCount = data.rows.filter(
+    (r) => r.attendance?.status === "ONTIME"
+  ).length;
+
+  const filterOptions: { key: FilterKey; label: string; count: number }[] = [
+    { key: "ALL", label: "Semua", count: data.rows.length },
+    { key: "PRESENT", label: "Sudah Absen", count: data.summary.presentCount },
+    { key: "ONTIME", label: "Tepat Waktu", count: onTimeCount },
+    { key: "LATE", label: "Terlambat", count: data.summary.lateCount },
+    { key: "OUT_OF_AREA", label: "Luar Area", count: data.summary.outOfAreaCount },
+    { key: "ABSENT", label: "Belum Absen", count: data.summary.absentCount },
+  ];
+
   const query = searchQuery.trim().toLowerCase();
   const filteredRows = data.rows.filter((row) => {
     const matchesQuery =
@@ -105,66 +105,35 @@ export function DailyMonitorView({
     }
   });
 
-  const kpiCards = [
-    {
-      label: "Pegawai Aktif",
-      value: data.summary.totalActiveEmployees,
-      icon: Users,
-      accent: "text-[#060057] dark:text-[#F6F8F1]",
-      bg: "bg-white dark:bg-[#141926]",
-    },
-    {
-      label: "Sudah Absen",
-      value: data.summary.presentCount,
-      icon: CheckCircle2,
-      accent: "text-emerald-600 dark:text-emerald-400",
-      bg: "bg-white dark:bg-[#141926]",
-    },
-    {
-      label: "Terlambat",
-      value: data.summary.lateCount,
-      icon: Clock,
-      accent: "text-[#D74D0D] dark:text-[#FF6B2B]",
-      bg: "bg-white dark:bg-[#141926]",
-    },
-    {
-      label: "Luar Area",
-      value: data.summary.outOfAreaCount,
-      icon: AlertTriangle,
-      accent: "text-[#C92121] dark:text-[#EF4444]",
-      bg: "bg-white dark:bg-[#141926]",
-    },
-    {
-      label: "Belum Absen",
-      value: data.summary.absentCount,
-      icon: UserX,
-      accent: "text-[#060057]/60 dark:text-[#F6F8F1]/60",
-      bg: "bg-white dark:bg-[#141926]",
-    },
-  ];
+  const totalActive = Math.max(1, data.summary.totalActiveEmployees);
+  const onTimePct = Math.round((onTimeCount / totalActive) * 100);
+  const latePct = Math.round((data.summary.lateCount / totalActive) * 100);
+  const absentPct = Math.max(0, 100 - onTimePct - latePct);
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-black text-[#060057] dark:text-[#F6F8F1] tracking-tight">
+          <h1 className="text-2xl font-semibold text-ink tracking-[-0.025em]">
             Monitoring Kehadiran Harian
           </h1>
-          <p className="text-xs text-[#060057]/60 dark:text-[#F6F8F1]/60 mt-0.5">
+          <p className="text-xs text-ink-secondary mt-1">
             {formatDateIndo(data.date)}
-            {data.office ? ` • ${data.office.name} (Radius ${data.office.radius_meters}m)` : ""}
+            {data.office
+              ? ` • ${data.office.name} (Radius ${data.office.radius_meters}m)`
+              : ""}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative flex items-center bg-white dark:bg-[#141926] border border-[#060057]/15 dark:border-white/10 rounded-xl px-3 py-2">
-            <Calendar className="h-4 w-4 text-[#D74D0D] dark:text-[#FF6B2B] mr-2 shrink-0" />
+          <div className="flex items-center bg-surface border border-border rounded-lg px-3 h-9">
+            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" />
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => handleDateChange(e.target.value)}
-              className="text-xs font-bold text-[#060057] dark:text-[#F6F8F1] bg-transparent focus:outline-none"
+              className="text-xs font-medium text-ink bg-transparent focus:outline-none"
             />
           </div>
           <button
@@ -172,147 +141,400 @@ export function DailyMonitorView({
             onClick={() => reloadForDate(selectedDate)}
             disabled={isPending}
             aria-label="Refresh Data"
-            className="h-9 px-3 rounded-xl bg-white dark:bg-[#141926] border border-[#060057]/15 dark:border-white/10 text-xs font-bold text-[#060057] dark:text-[#F6F8F1] hover:bg-[#F6F8F1] dark:hover:bg-[#1B2234] disabled:opacity-50 flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3 rounded-lg bg-surface border border-border text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50 flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${
-                isPending ? "animate-spin text-[#D74D0D] dark:text-[#FF6B2B]" : ""
+                isPending ? "animate-spin text-accent" : "text-ink-secondary"
               }`}
             />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="hidden sm:inline">Segarkan</span>
           </button>
         </div>
       </div>
 
-      {/* Error Banner */}
       {data.error && (
-        <div className="p-3.5 rounded-xl bg-[#C92121]/10 dark:bg-[#EF4444]/15 border border-[#C92121]/30 dark:border-[#EF4444]/30 text-xs font-semibold text-[#C92121] dark:text-[#EF4444]">
+        <div className="p-3.5 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger">
           {data.error}
         </div>
       )}
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {kpiCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className={`${card.bg} border border-[#060057]/10 dark:border-white/10 rounded-2xl p-4 shadow-xs flex flex-col justify-between transition-colors duration-150`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#060057]/55 dark:text-[#F6F8F1]/60">
-                  {card.label}
-                </span>
-                <Icon className={`h-4 w-4 ${card.accent}`} />
-              </div>
-              <span className={`font-mono text-2xl font-black mt-2 ${card.accent}`}>
-                {card.value}
+      {/* Unified Presence Ledger Strip + Signature Proportional Bar */}
+      <section className="bg-surface border border-border rounded-xl overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border-subtle">
+          <div className="p-4">
+            <span className="text-xs text-ink-secondary block">
+              Pegawai Aktif
+            </span>
+            <span className="font-mono tabular-nums text-2xl font-semibold text-ink mt-1 block">
+              {data.summary.totalActiveEmployees}
+            </span>
+          </div>
+          <div className="p-4">
+            <span className="text-xs text-ink-secondary block">
+              Sudah Absen
+            </span>
+            <div className="flex items-baseline gap-2 mt-1">
+              <span className="font-mono tabular-nums text-2xl font-semibold text-signal-ok">
+                {data.summary.presentCount}
+              </span>
+              <span className="text-[11px] font-mono tabular-nums text-ink-muted">
+                {Math.round((data.summary.presentCount / totalActive) * 100)}%
               </span>
             </div>
-          );
-        })}
-      </div>
+          </div>
+          <div className="p-4">
+            <span className="text-xs text-ink-secondary block">
+              Terlambat
+            </span>
+            <span className="font-mono tabular-nums text-2xl font-semibold text-signal-warn mt-1 block">
+              {data.summary.lateCount}
+            </span>
+          </div>
+          <div className="p-4">
+            <span className="text-xs text-ink-secondary block">
+              Luar Area
+            </span>
+            <span className="font-mono tabular-nums text-2xl font-semibold text-signal-danger mt-1 block">
+              {data.summary.outOfAreaCount}
+            </span>
+          </div>
+          <div className="p-4 col-span-2 sm:col-span-1">
+            <span className="text-xs text-ink-secondary block">
+              Belum Absen
+            </span>
+            <span className="font-mono tabular-nums text-2xl font-semibold text-ink-secondary mt-1 block">
+              {data.summary.absentCount}
+            </span>
+          </div>
+        </div>
 
-      {/* Search & Filter Bar */}
-      <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl p-3.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors duration-150">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="h-4 w-4 text-[#060057]/40 dark:text-[#F6F8F1]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+        {/* Signature Presence Ratio Bar */}
+        <div className="px-4 py-3 bg-surface-subtle/60 border-t border-border-subtle flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+          <div
+            className="flex-1 h-2 rounded-full bg-border overflow-hidden flex"
+            role="img"
+            aria-label={`Proporsi kehadiran: ${onTimeCount} tepat waktu, ${data.summary.lateCount} terlambat, ${data.summary.absentCount} belum absen`}
+          >
+            {onTimePct > 0 && (
+              <div
+                className="h-full bg-signal-ok transition-all duration-300"
+                style={{ width: `${onTimePct}%` }}
+              />
+            )}
+            {latePct > 0 && (
+              <div
+                className="h-full bg-signal-warn transition-all duration-300"
+                style={{ width: `${latePct}%` }}
+              />
+            )}
+            {absentPct > 0 && (
+              <div
+                className="h-full bg-ink-muted/25 transition-all duration-300"
+                style={{ width: `${absentPct}%` }}
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-ink-secondary shrink-0">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-signal-ok" />
+              Tepat Waktu ({onTimeCount})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-signal-warn" />
+              Terlambat ({data.summary.lateCount})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-ink-muted/40" />
+              Belum ({data.summary.absentCount})
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Toolbar: Search + Quick Filter Chips with Live Counts */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative w-full lg:max-w-xs">
+          <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama, ID pegawai, atau divisi..."
-            className="w-full pl-9 pr-3 py-2 text-xs font-medium bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/10 dark:border-white/10 rounded-xl text-[#060057] dark:text-[#F6F8F1] placeholder:text-[#060057]/40 dark:placeholder:text-[#F6F8F1]/40 focus:outline-none focus:ring-2 focus:ring-[#D74D0D]/30"
+            placeholder="Cari nama, ID, atau divisi..."
+            className="w-full pl-9 pr-3 h-9 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
           />
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {FILTER_OPTIONS.map((opt) => {
+          {filterOptions.map((opt) => {
             const active = activeFilter === opt.key;
             return (
               <button
                 key={opt.key}
                 type="button"
                 onClick={() => setActiveFilter(opt.key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors border ${
                   active
-                    ? "bg-[#D74D0D] dark:bg-[#FF6B2B] text-white"
-                    : "bg-[#F6F8F1] dark:bg-[#0B0E17] text-[#060057]/70 dark:text-[#F6F8F1]/70 hover:text-[#060057] dark:hover:text-[#F6F8F1] border border-[#060057]/10 dark:border-white/10"
+                    ? "bg-accent text-accent-fg border-accent"
+                    : "bg-surface text-ink-secondary border-border hover:text-ink hover:bg-surface-subtle"
                 }`}
               >
-                {opt.label}
+                <span>{opt.label}</span>
+                <span
+                  className={`font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded ${
+                    active
+                      ? "bg-white/20 text-accent-fg"
+                      : "bg-surface-subtle text-ink-muted"
+                  }`}
+                >
+                  {opt.count}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Employee Attendance List */}
-      <div className="bg-white dark:bg-[#141926] border border-[#060057]/10 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden transition-colors duration-150">
+      {/* Main Operational Data Table (Desktop) + Stacked Rows (Mobile) */}
+      <div className="bg-surface border border-border rounded-xl overflow-hidden">
         {filteredRows.length === 0 ? (
-          <div className="p-10 text-center flex flex-col items-center gap-2">
-            <Users className="h-8 w-8 text-[#060057]/25 dark:text-[#F6F8F1]/25" />
-            <p className="text-sm font-bold text-[#060057] dark:text-[#F6F8F1]">
+          <div className="p-12 text-center flex flex-col items-center gap-2">
+            <Users className="h-7 w-7 text-ink-muted" />
+            <p className="text-sm font-semibold text-ink">
               Tidak ada data yang cocok
             </p>
-            <p className="text-xs text-[#060057]/55 dark:text-[#F6F8F1]/55">
-              Ubah kata kunci pencarian atau filter status di atas.
+            <p className="text-xs text-ink-secondary">
+              Ubah kata kunci pencarian atau pilih filter status lainnya.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#060057]/10 dark:divide-white/10">
-            {filteredRows.map(({ profile, attendance, tasks }) => {
-              const isExpanded = expandedUserIds.has(profile.id);
-              const mapsUrl =
-                attendance?.lat_in != null && attendance?.long_in != null
-                  ? `https://www.google.com/maps?q=${attendance.lat_in},${attendance.long_in}`
-                  : null;
+          <>
+            {/* Desktop Dense Ledger Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-subtle/80 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <th className="py-2.5 px-4">Pegawai</th>
+                    <th className="py-2.5 px-3">Divisi</th>
+                    <th className="py-2.5 px-3">Masuk</th>
+                    <th className="py-2.5 px-3">Keluar</th>
+                    <th className="py-2.5 px-3">Durasi</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3">Lokasi</th>
+                    <th className="py-2.5 px-4 text-right">Tugas</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle text-xs">
+                  {filteredRows.map(({ profile, attendance, tasks }) => {
+                    const isExpanded = expandedUserIds.has(profile.id);
+                    const mapsUrl =
+                      attendance?.lat_in != null && attendance?.long_in != null
+                        ? `https://www.google.com/maps?q=${attendance.lat_in},${attendance.long_in}`
+                        : null;
 
-              return (
-                <div key={profile.id} className="p-4 hover:bg-[#F6F8F1]/40 dark:hover:bg-[#1B2234]/50 transition-colors">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    {/* Employee Info */}
-                    <div className="flex items-start justify-between gap-3 min-w-0 lg:w-64">
+                    return (
+                      <Fragment key={profile.id}>
+                        <tr
+                          className={`transition-colors ${
+                            isExpanded
+                              ? "bg-accent-soft/45"
+                              : "hover:bg-surface-subtle/50"
+                          }`}
+                        >
+                          <td className="py-3 px-4">
+                            <p className="font-semibold text-ink text-[13px]">
+                              {profile.full_name}
+                            </p>
+                            <p className="font-mono text-[11px] text-ink-muted mt-0.5">
+                              {profile.employee_id}
+                            </p>
+                          </td>
+                          <td className="py-3 px-3 text-ink-secondary">
+                            {profile.department || "—"}
+                          </td>
+                          <td className="py-3 px-3 font-mono tabular-nums font-medium text-ink">
+                            {formatTimeWIB(attendance?.clock_in)}
+                          </td>
+                          <td className="py-3 px-3 font-mono tabular-nums font-medium text-ink">
+                            {formatTimeWIB(attendance?.clock_out)}
+                          </td>
+                          <td className="py-3 px-3 font-mono tabular-nums text-ink-secondary">
+                            {calculateDurationLabel(
+                              attendance?.clock_in,
+                              attendance?.clock_out
+                            )}
+                          </td>
+                          <td className="py-3 px-3">
+                            <AttendanceStatusBadge status={attendance?.status} />
+                          </td>
+                          <td className="py-3 px-3">
+                            {attendance ? (
+                              <div className="flex items-center gap-1.5">
+                                <GeofenceBadge
+                                  isOutOfArea={attendance.is_out_of_area}
+                                />
+                                {mapsUrl && (
+                                  <a
+                                    href={mapsUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title="Buka koordinat di Google Maps"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border border-border bg-surface text-signal-info hover:bg-signal-info-bg transition-colors"
+                                  >
+                                    <MapPin className="h-3 w-3" />
+                                    <span>Peta</span>
+                                    <ExternalLink className="h-2.5 w-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-ink-muted">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            {attendance ? (
+                              <button
+                                type="button"
+                                onClick={() => toggleExpand(profile.id)}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                                  isExpanded
+                                    ? "bg-accent text-accent-fg border-accent"
+                                    : "bg-surface-subtle border-border text-ink hover:bg-surface-hover"
+                                }`}
+                              >
+                                <ListTodo className="h-3.5 w-3.5" />
+                                <span className="font-mono tabular-nums">
+                                  {tasks.length}
+                                </span>
+                                {isExpanded ? (
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                ) : (
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            ) : (
+                              <span className="text-ink-muted">—</span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {isExpanded && attendance && (
+                          <tr className="bg-surface-subtle/40">
+                            <td colSpan={8} className="px-4 py-3.5">
+                              <div className="flex flex-col gap-2.5">
+                                {attendance.notes && (
+                                  <p className="text-xs text-ink-secondary bg-surface px-3 py-2 rounded-lg border border-border">
+                                    <span className="font-semibold text-ink">
+                                      Catatan:{" "}
+                                    </span>
+                                    {attendance.notes}
+                                  </p>
+                                )}
+                                {tasks.length === 0 ? (
+                                  <p className="text-xs text-ink-muted">
+                                    Pegawai ini belum mencatat aktivitas harian pada tanggal ini.
+                                  </p>
+                                ) : (
+                                  <ul className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                                    {tasks.map((task) => {
+                                      const { severity, title } = parseTaskSeverity(
+                                        task.task_description
+                                      );
+                                      const sevStyle = getSeverityStyle(severity);
+                                      return (
+                                        <li
+                                          key={task.id}
+                                          className={`flex items-start justify-between gap-2.5 border border-border rounded-lg px-3 py-2 transition-colors ${
+                                            task.status === "COMPLETED"
+                                              ? "bg-signal-ok-bg/40"
+                                              : sevStyle.rowClassName
+                                          }`}
+                                        >
+                                          <div className="flex items-start gap-2 min-w-0">
+                                            <span
+                                              className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
+                                                task.status === "COMPLETED"
+                                                  ? "bg-signal-ok"
+                                                  : sevStyle.dotClassName
+                                              }`}
+                                              aria-hidden="true"
+                                            />
+                                            <span className="text-xs font-medium text-ink leading-snug">
+                                              {title}
+                                            </span>
+                                          </div>
+                                          <div className="flex items-center gap-2 shrink-0">
+                                            <span
+                                              className={`text-[9px] font-semibold uppercase tracking-wider select-none ${sevStyle.watermarkClassName}`}
+                                            >
+                                              {sevStyle.label}
+                                            </span>
+                                            <TaskStatusBadge status={task.status} />
+                                          </div>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Stacked Rows */}
+            <div className="lg:hidden divide-y divide-border-subtle">
+              {filteredRows.map(({ profile, attendance, tasks }) => {
+                const isExpanded = expandedUserIds.has(profile.id);
+                const mapsUrl =
+                  attendance?.lat_in != null && attendance?.long_in != null
+                    ? `https://www.google.com/maps?q=${attendance.lat_in},${attendance.long_in}`
+                    : null;
+
+                return (
+                  <div key={profile.id} className="p-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#060057] dark:text-[#F6F8F1] truncate">
+                        <p className="text-sm font-semibold text-ink truncate">
                           {profile.full_name}
                         </p>
-                        <p className="text-[11px] font-medium text-[#060057]/60 dark:text-[#F6F8F1]/60 mt-0.5">
-                          <span className="font-mono font-semibold text-[#D74D0D] dark:text-[#FF6B2B]">
+                        <p className="text-xs text-ink-secondary">
+                          <span className="font-mono text-ink-muted">
                             {profile.employee_id}
                           </span>
                           {profile.department ? ` • ${profile.department}` : ""}
                         </p>
                       </div>
-                      <div className="lg:hidden shrink-0">
-                        <AttendanceStatusBadge status={attendance?.status} />
-                      </div>
+                      <AttendanceStatusBadge status={attendance?.status} />
                     </div>
 
-                    {/* Timestamps & Duration */}
-                    <div className="grid grid-cols-3 gap-2 sm:gap-4 text-xs lg:flex lg:items-center lg:gap-6">
+                    <div className="grid grid-cols-3 gap-2 p-2.5 bg-surface-subtle rounded-lg text-xs">
                       <div>
-                        <span className="block text-[10px] font-bold uppercase text-[#060057]/45 dark:text-[#F6F8F1]/45">
+                        <span className="block text-[10px] text-ink-muted">
                           Masuk
                         </span>
-                        <span className="font-mono font-bold text-[#060057] dark:text-[#F6F8F1]">
+                        <span className="font-mono tabular-nums font-medium text-ink">
                           {formatTimeWIB(attendance?.clock_in)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[10px] font-bold uppercase text-[#060057]/45 dark:text-[#F6F8F1]/45">
+                        <span className="block text-[10px] text-ink-muted">
                           Keluar
                         </span>
-                        <span className="font-mono font-bold text-[#060057] dark:text-[#F6F8F1]">
+                        <span className="font-mono tabular-nums font-medium text-ink">
                           {formatTimeWIB(attendance?.clock_out)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[10px] font-bold uppercase text-[#060057]/45 dark:text-[#F6F8F1]/45">
+                        <span className="block text-[10px] text-ink-muted">
                           Durasi
                         </span>
-                        <span className="font-mono font-bold text-[#060057]/80 dark:text-[#F6F8F1]/80">
+                        <span className="font-mono tabular-nums font-medium text-ink-secondary">
                           {calculateDurationLabel(
                             attendance?.clock_in,
                             attendance?.clock_out
@@ -321,36 +543,29 @@ export function DailyMonitorView({
                       </div>
                     </div>
 
-                    {/* Status, GPS Link & Expand Tasks */}
-                    <div className="flex flex-wrap items-center gap-2 justify-between lg:justify-end">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <div className="hidden lg:block">
-                          <AttendanceStatusBadge status={attendance?.status} />
-                        </div>
-                        {attendance && (
+                    {attendance && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
                           <GeofenceBadge isOutOfArea={attendance.is_out_of_area} />
-                        )}
-                        {mapsUrl && (
-                          <a
-                            href={mapsUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border border-[#060057]/15 dark:border-white/10 bg-white dark:bg-[#0B0E17] text-[#060057] dark:text-[#F6F8F1] hover:border-[#D74D0D]/50 dark:hover:border-[#FF6B2B]/50 hover:text-[#D74D0D] dark:hover:text-[#FF6B2B] transition-colors"
-                          >
-                            <MapPin className="h-3 w-3" />
-                            <span>Peta</span>
-                            <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        )}
-                      </div>
-
-                      {attendance && (
+                          {mapsUrl && (
+                            <a
+                              href={mapsUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border border-border bg-surface text-signal-info"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              <span>Peta</span>
+                              <ExternalLink className="h-2.5 w-2.5" />
+                            </a>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => toggleExpand(profile.id)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F6F8F1] dark:bg-[#0B0E17] border border-[#060057]/10 dark:border-white/10 text-[#060057] dark:text-[#F6F8F1] hover:border-[#060057]/30 dark:hover:border-white/20 transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-subtle border border-border text-ink"
                         >
-                          <ListTodo className="h-3.5 w-3.5 text-[#D74D0D] dark:text-[#FF6B2B]" />
+                          <ListTodo className="h-3.5 w-3.5 text-accent" />
                           <span>{tasks.length} Tugas</span>
                           {isExpanded ? (
                             <ChevronUp className="h-3.5 w-3.5" />
@@ -358,75 +573,60 @@ export function DailyMonitorView({
                             <ChevronDown className="h-3.5 w-3.5" />
                           )}
                         </button>
-                      )}
-                    </div>
-                  </div>
+                      </div>
+                    )}
 
-                  {/* Expanded Detail: Notes & Tasks */}
-                  {isExpanded && attendance && (
-                    <div className="mt-3 pt-3 border-t border-dashed border-[#060057]/10 dark:border-white/10 flex flex-col gap-2">
-                      {attendance.notes && (
-                        <p className="text-xs text-[#060057]/75 dark:text-[#F6F8F1]/75 bg-[#F6F8F1] dark:bg-[#0B0E17] px-3 py-2 rounded-xl border border-[#060057]/10 dark:border-white/10">
-                          <span className="font-bold text-[#060057] dark:text-[#F6F8F1]">Catatan: </span>
-                          {attendance.notes}
-                        </p>
-                      )}
-
-                      {tasks.length === 0 ? (
-                        <p className="text-xs text-[#060057]/50 dark:text-[#F6F8F1]/50 italic">
-                          Pegawai ini belum mencatat aktivitas harian pada tanggal ini.
-                        </p>
-                      ) : (
-                        <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                          {tasks.map((task) => {
-                            const { severity, title } = parseTaskSeverity(
-                              task.task_description
-                            );
-                            const sevStyle = getSeverityStyle(severity);
-                            return (
-                              <li
-                                key={task.id}
-                                className={`flex items-start justify-between gap-2.5 border border-[#060057]/10 dark:border-white/10 rounded-xl px-3 py-2.5 transition-colors ${
-                                  task.status === "COMPLETED"
-                                    ? "bg-emerald-50/40 dark:bg-emerald-950/20"
-                                    : sevStyle.rowClassName
-                                }`}
-                              >
-                                <div className="flex items-start gap-2 min-w-0">
-                                  <span
-                                    className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
-                                      task.status === "COMPLETED"
-                                        ? "bg-emerald-500"
-                                        : sevStyle.dotClassName
-                                    }`}
-                                    aria-hidden="true"
-                                  />
-                                  <span className="text-xs font-medium text-[#060057] dark:text-[#F6F8F1] leading-snug">
+                    {isExpanded && attendance && (
+                      <div className="pt-2 border-t border-border-subtle flex flex-col gap-2">
+                        {attendance.notes && (
+                          <p className="text-xs text-ink-secondary bg-surface-subtle px-3 py-2 rounded-lg">
+                            <span className="font-semibold text-ink">
+                              Catatan:{" "}
+                            </span>
+                            {attendance.notes}
+                          </p>
+                        )}
+                        {tasks.length === 0 ? (
+                          <p className="text-xs text-ink-muted">
+                            Belum ada aktivitas tercatat.
+                          </p>
+                        ) : (
+                          <ul className="flex flex-col gap-1.5">
+                            {tasks.map((task) => {
+                              const { severity, title } = parseTaskSeverity(
+                                task.task_description
+                              );
+                              const sevStyle = getSeverityStyle(severity);
+                              return (
+                                <li
+                                  key={task.id}
+                                  className="flex items-start justify-between gap-2 border border-border rounded-lg px-3 py-2 bg-surface-subtle/50"
+                                >
+                                  <span className="text-xs font-medium text-ink">
                                     {title}
                                   </span>
-                                </div>
-                                <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1">
-                                  <TaskStatusBadge status={task.status} />
-                                  <span
-                                    className={`text-[9px] font-bold uppercase tracking-wider select-none leading-none ${sevStyle.watermarkClassName}`}
-                                  >
-                                    {sevStyle.label}
-                                  </span>
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span
+                                      className={`text-[9px] font-semibold uppercase ${sevStyle.watermarkClassName}`}
+                                    >
+                                      {sevStyle.label}
+                                    </span>
+                                    <TaskStatusBadge status={task.status} />
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
     </div>
   );
 }
-
