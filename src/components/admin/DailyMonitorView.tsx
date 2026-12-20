@@ -128,12 +128,16 @@ export function DailyMonitorView({
 
         <div className="flex items-center gap-2">
           <div className="flex items-center bg-surface border border-border rounded-lg px-3 h-9">
-            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" />
+            <label htmlFor="daily-monitor-date" className="sr-only">
+              Pilih tanggal monitoring
+            </label>
+            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" aria-hidden="true" />
             <input
+              id="daily-monitor-date"
               type="date"
               value={selectedDate}
               onChange={(e) => handleDateChange(e.target.value)}
-              className="text-xs font-medium text-ink bg-transparent focus:outline-none"
+              className="text-xs font-medium text-ink bg-transparent"
             />
           </div>
           <button
@@ -154,7 +158,10 @@ export function DailyMonitorView({
       </div>
 
       {data.error && (
-        <div className="p-3.5 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger">
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger"
+        >
           {data.error}
         </div>
       )}
@@ -255,13 +262,18 @@ export function DailyMonitorView({
       {/* Toolbar: Search + Quick Filter Chips with Live Counts */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="relative w-full lg:max-w-xs">
-          <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <label htmlFor="daily-monitor-search" className="sr-only">
+            Cari pegawai
+          </label>
+          <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
-            type="text"
+            id="daily-monitor-search"
+            type="search"
+            enterKeyHint="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama, ID, atau divisi..."
-            className="w-full pl-9 pr-3 h-9 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
+            className="w-full pl-9 pr-3 h-9 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:border-accent transition-colors"
           />
         </div>
 
@@ -310,18 +322,26 @@ export function DailyMonitorView({
         ) : (
           <>
             {/* Desktop Dense Ledger Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="daily-monitor-table-caption"
+              className="hidden lg:block overflow-x-auto"
+            >
               <table className="w-full text-left border-collapse">
+                <caption id="daily-monitor-table-caption" className="sr-only">
+                  Tabel kehadiran harian pegawai
+                </caption>
                 <thead>
                   <tr className="bg-surface-subtle/80 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    <th className="py-2.5 px-4">Pegawai</th>
-                    <th className="py-2.5 px-3">Divisi</th>
-                    <th className="py-2.5 px-3">Masuk</th>
-                    <th className="py-2.5 px-3">Keluar</th>
-                    <th className="py-2.5 px-3">Durasi</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Lokasi</th>
-                    <th className="py-2.5 px-4 text-right">Tugas</th>
+                    <th scope="col" className="py-2.5 px-4">Pegawai</th>
+                    <th scope="col" className="py-2.5 px-3">Divisi</th>
+                    <th scope="col" className="py-2.5 px-3">Masuk</th>
+                    <th scope="col" className="py-2.5 px-3">Keluar</th>
+                    <th scope="col" className="py-2.5 px-3">Durasi</th>
+                    <th scope="col" className="py-2.5 px-3">Status</th>
+                    <th scope="col" className="py-2.5 px-3">Lokasi</th>
+                    <th scope="col" className="py-2.5 px-4 text-right">Tugas</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle text-xs">
@@ -341,14 +361,14 @@ export function DailyMonitorView({
                               : "hover:bg-surface-subtle/50"
                           }`}
                         >
-                          <td className="py-3 px-4">
+                          <th scope="row" className="py-3 px-4 text-left font-normal">
                             <p className="font-semibold text-ink text-[13px]">
                               {profile.full_name}
                             </p>
                             <p className="font-mono text-[11px] text-ink-muted mt-0.5">
                               {profile.employee_id}
                             </p>
-                          </td>
+                          </th>
                           <td className="py-3 px-3 text-ink-secondary">
                             {profile.department || "—"}
                           </td>
@@ -378,12 +398,13 @@ export function DailyMonitorView({
                                     href={mapsUrl}
                                     target="_blank"
                                     rel="noreferrer"
+                                    aria-label={`Buka lokasi ${profile.full_name} di Google Maps`}
                                     title="Buka koordinat di Google Maps"
                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border border-border bg-surface text-signal-info hover:bg-signal-info-bg transition-colors"
                                   >
-                                    <MapPin className="h-3 w-3" />
+                                    <MapPin className="h-3 w-3" aria-hidden="true" />
                                     <span>Peta</span>
-                                    <ExternalLink className="h-2.5 w-2.5" />
+                                    <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                                   </a>
                                 )}
                               </div>
@@ -396,6 +417,8 @@ export function DailyMonitorView({
                               <button
                                 type="button"
                                 onClick={() => toggleExpand(profile.id)}
+                                aria-expanded={isExpanded}
+                                aria-label={`Lihat ${tasks.length} tugas ${profile.full_name}`}
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                                   isExpanded
                                     ? "bg-accent text-accent-fg border-accent"
@@ -563,6 +586,8 @@ export function DailyMonitorView({
                         <button
                           type="button"
                           onClick={() => toggleExpand(profile.id)}
+                          aria-expanded={isExpanded}
+                          aria-label={`Lihat ${tasks.length} tugas ${profile.full_name}`}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-subtle border border-border text-ink"
                         >
                           <ListTodo className="h-3.5 w-3.5 text-accent" />

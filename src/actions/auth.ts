@@ -210,9 +210,7 @@ export async function forgotPasswordAction(
 
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(
-        "/reset-password?mode=recovery"
-      )}`,
+      redirectTo: `${origin}/auth/callback/recovery`,
     });
 
     if (error) {

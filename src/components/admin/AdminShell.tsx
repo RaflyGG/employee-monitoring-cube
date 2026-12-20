@@ -44,6 +44,12 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col lg:flex-row transition-colors duration-150">
+      <a
+        href="#admin-main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-accent-fg focus:text-xs focus:font-semibold"
+      >
+        Lewati ke konten utama
+      </a>
       {/* Committed Deep Pine-Slate Desktop Sidebar Rail */}
       <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-rail text-rail-ink border-r border-rail-border z-30">
         <div className="px-4 py-4 border-b border-rail-border flex items-center gap-3">
@@ -197,7 +203,10 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
           </div>
         </div>
 
-        <nav className="px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+        <nav
+          aria-label="Navigasi Admin Mobile"
+          className="px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto"
+        >
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -205,13 +214,14 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors ${
                   isActive
                     ? "bg-accent text-accent-fg"
                     : "bg-rail-surface text-rail-muted hover:text-rail-ink border border-rail-border"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>
             );
@@ -220,7 +230,7 @@ export function AdminShell({ userName, role, children }: AdminShellProps) {
       </header>
 
       {/* Main Workspace */}
-      <main className="flex-1 lg:pl-60 min-w-0">
+      <main id="admin-main-content" tabIndex={-1} className="flex-1 lg:pl-60 min-w-0">
         <div className="max-w-[1360px] mx-auto p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>

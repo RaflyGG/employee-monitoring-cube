@@ -103,29 +103,37 @@ export function EmployeesManagerView({
       (emp.department || "").toLowerCase().includes(q)
   );
 
-  const editFormContent = (empId: string) => (
+  const editFormContent = (empId: string, scopePrefix: string) => (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
       <div>
-        <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+        <label
+          htmlFor={`${scopePrefix}-dept-${empId}`}
+          className="block text-[11px] font-semibold text-ink-secondary mb-1"
+        >
           Departemen / Divisi
         </label>
         <input
+          id={`${scopePrefix}-dept-${empId}`}
           type="text"
           value={draftDept}
           onChange={(e) => setDraftDept(e.target.value)}
           placeholder="Contoh: Engineering"
-          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:outline-none focus:border-accent"
+          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:border-accent"
         />
       </div>
 
       <div>
-        <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+        <label
+          htmlFor={`${scopePrefix}-office-${empId}`}
+          className="block text-[11px] font-semibold text-ink-secondary mb-1"
+        >
           Penempatan Kantor
         </label>
         <select
+          id={`${scopePrefix}-office-${empId}`}
           value={draftOfficeId}
           onChange={(e) => setDraftOfficeId(e.target.value)}
-          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:outline-none focus:border-accent"
+          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:border-accent"
         >
           <option value="">Default Kantor Utama</option>
           {offices.map((office) => (
@@ -137,13 +145,17 @@ export function EmployeesManagerView({
       </div>
 
       <div>
-        <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+        <label
+          htmlFor={`${scopePrefix}-role-${empId}`}
+          className="block text-[11px] font-semibold text-ink-secondary mb-1"
+        >
           Role Akses
         </label>
         <select
+          id={`${scopePrefix}-role-${empId}`}
           value={draftRole}
           onChange={(e) => setDraftRole(e.target.value as UserRole)}
-          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:outline-none focus:border-accent"
+          className="w-full px-3 h-9 rounded-lg bg-surface border border-border text-xs font-medium text-ink focus:border-accent"
         >
           {ROLE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -154,12 +166,16 @@ export function EmployeesManagerView({
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+        <label
+          htmlFor={`${scopePrefix}-active-${empId}`}
+          className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer"
+        >
           <input
+            id={`${scopePrefix}-active-${empId}`}
             type="checkbox"
             checked={draftActive}
             onChange={(e) => setDraftActive(e.target.checked)}
-            className="h-4 w-4 accent-[var(--accent)]"
+            className="h-4 w-4"
           />
           <span>Aktif</span>
         </label>
@@ -201,13 +217,18 @@ export function EmployeesManagerView({
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <label htmlFor="employees-search" className="sr-only">
+            Cari pegawai
+          </label>
+          <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
-            type="text"
+            id="employees-search"
+            type="search"
+            enterKeyHint="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama, ID, atau divisi..."
-            className="w-full pl-9 pr-3 h-9 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
+            className="w-full pl-9 pr-3 h-9 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:border-accent transition-colors"
           />
         </div>
       </div>
@@ -220,6 +241,8 @@ export function EmployeesManagerView({
 
       {feedback && (
         <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          aria-live={feedback.type === "error" ? "assertive" : "polite"}
           className={`p-3.5 rounded-lg border text-xs font-medium flex items-center gap-2 ${
             feedback.type === "success"
               ? "bg-signal-ok-bg border-signal-ok-border text-signal-ok"
@@ -227,9 +250,9 @@ export function EmployeesManagerView({
           }`}
         >
           {feedback.type === "success" ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           <span>{feedback.message}</span>
         </div>
@@ -246,17 +269,25 @@ export function EmployeesManagerView({
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="employees-table-caption"
+              className="hidden lg:block overflow-x-auto"
+            >
               <table className="w-full text-left border-collapse">
+                <caption id="employees-table-caption" className="sr-only">
+                  Daftar pegawai terdaftar
+                </caption>
                 <thead>
                   <tr className="bg-surface-subtle/80 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    <th className="py-2.5 px-4">Pegawai</th>
-                    <th className="py-2.5 px-3">ID</th>
-                    <th className="py-2.5 px-3">Divisi</th>
-                    <th className="py-2.5 px-3">Kantor</th>
-                    <th className="py-2.5 px-3">Role</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    {isHrAdmin && <th className="py-2.5 px-4 text-right">Aksi</th>}
+                    <th scope="col" className="py-2.5 px-4">Pegawai</th>
+                    <th scope="col" className="py-2.5 px-3">ID</th>
+                    <th scope="col" className="py-2.5 px-3">Divisi</th>
+                    <th scope="col" className="py-2.5 px-3">Kantor</th>
+                    <th scope="col" className="py-2.5 px-3">Role</th>
+                    <th scope="col" className="py-2.5 px-3">Status</th>
+                    {isHrAdmin && <th scope="col" className="py-2.5 px-4 text-right">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle text-xs">
@@ -271,9 +302,9 @@ export function EmployeesManagerView({
                               : "hover:bg-surface-subtle/50"
                           }`}
                         >
-                          <td className="py-3 px-4 font-semibold text-ink text-[13px]">
+                          <th scope="row" className="py-3 px-4 font-semibold text-ink text-[13px] text-left">
                             {emp.full_name}
-                          </td>
+                          </th>
                           <td className="py-3 px-3 font-mono text-ink-secondary">
                             {emp.employee_id}
                           </td>
@@ -306,9 +337,10 @@ export function EmployeesManagerView({
                                 <button
                                   type="button"
                                   onClick={() => startEdit(emp)}
+                                  aria-label={`Edit data ${emp.full_name}`}
                                   className="h-8 px-2.5 rounded-lg border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle inline-flex items-center gap-1.5 transition-colors"
                                 >
-                                  <Pencil className="h-3 w-3 text-accent" />
+                                  <Pencil className="h-3 w-3 text-accent" aria-hidden="true" />
                                   <span>Edit</span>
                                 </button>
                               )}
@@ -318,7 +350,7 @@ export function EmployeesManagerView({
                         {isEditing && (
                           <tr className="bg-surface-subtle/60">
                             <td colSpan={isHrAdmin ? 7 : 6} className="px-4 py-4">
-                              {editFormContent(emp.id)}
+                              {editFormContent(emp.id, "desktop")}
                             </td>
                           </tr>
                         )}
@@ -365,9 +397,10 @@ export function EmployeesManagerView({
                         <button
                           type="button"
                           onClick={() => startEdit(emp)}
+                          aria-label={`Edit data ${emp.full_name}`}
                           className="h-8 px-2.5 rounded-lg border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle flex items-center gap-1.5 shrink-0"
                         >
-                          <Pencil className="h-3 w-3 text-accent" />
+                          <Pencil className="h-3 w-3 text-accent" aria-hidden="true" />
                           <span>Edit</span>
                         </button>
                       )}
@@ -375,7 +408,7 @@ export function EmployeesManagerView({
 
                     {isEditing && (
                       <div className="mt-4 pt-4 border-t border-border-subtle">
-                        {editFormContent(emp.id)}
+                        {editFormContent(emp.id, "mobile")}
                       </div>
                     )}
                   </div>

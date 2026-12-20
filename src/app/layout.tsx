@@ -17,7 +17,10 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CUBE — Employee Monitoring & Attendance",
+  title: {
+    default: "CUBE — Employee Monitoring & Attendance",
+    template: "%s | CUBE",
+  },
   description: "Aplikasi Presensi & Pelaporan Tugas Pegawai Mobile-First",
   manifest: "/manifest.json",
   icons: {
@@ -36,14 +39,11 @@ const themeInitScript = `
   (function() {
     try {
       var stored = localStorage.getItem('cube-theme');
-      if (stored === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) {
+        meta.content = (stored === 'dark' || stored === 'light') ? stored : 'light dark';
       }
-    } catch (e) {
-      document.documentElement.classList.remove('dark');
-    }
+    } catch (e) {}
   })();
 `;
 
@@ -59,6 +59,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full flex flex-col bg-canvas text-ink font-sans selection:bg-accent/15 selection:text-ink transition-colors duration-150">

@@ -173,43 +173,55 @@ export function AttendanceReportView({
       {/* Filter Bar */}
       <div className="bg-surface border border-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <div>
-          <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          <label
+            htmlFor="report-start-date"
+            className="block text-[11px] font-semibold text-ink-secondary mb-1"
+          >
             Dari Tanggal
           </label>
           <div className="flex items-center bg-canvas border border-border rounded-lg px-3 h-9">
-            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" />
+            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" aria-hidden="true" />
             <input
+              id="report-start-date"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full text-xs font-medium text-ink bg-transparent focus:outline-none"
+              className="w-full text-xs font-medium text-ink bg-transparent"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          <label
+            htmlFor="report-end-date"
+            className="block text-[11px] font-semibold text-ink-secondary mb-1"
+          >
             Sampai Tanggal
           </label>
           <div className="flex items-center bg-canvas border border-border rounded-lg px-3 h-9">
-            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" />
+            <Calendar className="h-3.5 w-3.5 text-accent mr-2 shrink-0" aria-hidden="true" />
             <input
+              id="report-end-date"
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full text-xs font-medium text-ink bg-transparent focus:outline-none"
+              className="w-full text-xs font-medium text-ink bg-transparent"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          <label
+            htmlFor="report-employee"
+            className="block text-[11px] font-semibold text-ink-secondary mb-1"
+          >
             Pegawai
           </label>
           <select
+            id="report-employee"
             value={selectedUserId}
             onChange={(e) => setSelectedUserId(e.target.value)}
-            className="w-full bg-canvas border border-border rounded-lg px-3 h-9 text-xs font-medium text-ink focus:outline-none focus:border-accent"
+            className="w-full bg-canvas border border-border rounded-lg px-3 h-9 text-xs font-medium text-ink focus:border-accent"
           >
             <option value="ALL">Semua Pegawai</option>
             {data.employees.map((emp) => (
@@ -221,13 +233,17 @@ export function AttendanceReportView({
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+          <label
+            htmlFor="report-department"
+            className="block text-[11px] font-semibold text-ink-secondary mb-1"
+          >
             Departemen
           </label>
           <select
+            id="report-department"
             value={selectedDepartment}
             onChange={(e) => setSelectedDepartment(e.target.value)}
-            className="w-full bg-canvas border border-border rounded-lg px-3 h-9 text-xs font-medium text-ink focus:outline-none focus:border-accent"
+            className="w-full bg-canvas border border-border rounded-lg px-3 h-9 text-xs font-medium text-ink focus:border-accent"
           >
             <option value="ALL">Semua Departemen</option>
             {data.departments.map((dept) => (
@@ -304,7 +320,10 @@ export function AttendanceReportView({
       </div>
 
       {data.error && (
-        <div className="p-3.5 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger">
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger"
+        >
           {data.error}
         </div>
       )}
@@ -323,18 +342,26 @@ export function AttendanceReportView({
           </div>
         ) : (
           <>
-            <div className="hidden lg:block overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="attendance-report-table-caption"
+              className="hidden lg:block overflow-x-auto"
+            >
               <table className="w-full text-left border-collapse">
+                <caption id="attendance-report-table-caption" className="sr-only">
+                  Tabel rekap presensi dan aktivitas pegawai
+                </caption>
                 <thead>
                   <tr className="bg-surface-subtle/80 border-b border-border text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    <th className="py-2.5 px-4">Tanggal</th>
-                    <th className="py-2.5 px-3">Pegawai</th>
-                    <th className="py-2.5 px-3">Masuk</th>
-                    <th className="py-2.5 px-3">Keluar</th>
-                    <th className="py-2.5 px-3">Durasi</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Lokasi</th>
-                    <th className="py-2.5 px-4 text-right">Tugas</th>
+                    <th scope="col" className="py-2.5 px-4">Tanggal</th>
+                    <th scope="col" className="py-2.5 px-3">Pegawai</th>
+                    <th scope="col" className="py-2.5 px-3">Masuk</th>
+                    <th scope="col" className="py-2.5 px-3">Keluar</th>
+                    <th scope="col" className="py-2.5 px-3">Durasi</th>
+                    <th scope="col" className="py-2.5 px-3">Status</th>
+                    <th scope="col" className="py-2.5 px-3">Lokasi</th>
+                    <th scope="col" className="py-2.5 px-4 text-right">Tugas</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle text-xs">
@@ -352,9 +379,9 @@ export function AttendanceReportView({
                               : "hover:bg-surface-subtle/50"
                           }`}
                         >
-                          <td className="py-3 px-4 font-medium text-ink whitespace-nowrap">
+                          <th scope="row" className="py-3 px-4 font-medium text-ink whitespace-nowrap text-left">
                             {formatDateIndo(row.date)}
-                          </td>
+                          </th>
                           <td className="py-3 px-3">
                             <p className="font-semibold text-ink">
                               {row.profile?.full_name || "Pegawai"}
@@ -387,11 +414,12 @@ export function AttendanceReportView({
                                 href={mapsUrl}
                                 target="_blank"
                                 rel="noreferrer"
+                                aria-label={`Buka lokasi ${row.profile?.full_name || "Pegawai"} tanggal ${row.date} di Google Maps`}
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border border-border bg-surface text-signal-info hover:bg-signal-info-bg transition-colors"
                               >
-                                <MapPin className="h-3 w-3" />
+                                <MapPin className="h-3 w-3" aria-hidden="true" />
                                 <span>Peta</span>
-                                <ExternalLink className="h-2.5 w-2.5" />
+                                <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                               </a>
                             </div>
                           </td>
@@ -399,6 +427,8 @@ export function AttendanceReportView({
                             <button
                               type="button"
                               onClick={() => toggleExpand(row.id)}
+                              aria-expanded={isExpanded}
+                              aria-label={`Lihat ${tasks.length} tugas ${row.profile?.full_name || "Pegawai"} tanggal ${row.date}`}
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                                 isExpanded
                                   ? "bg-accent text-accent-fg border-accent"
@@ -561,6 +591,8 @@ export function AttendanceReportView({
                       <button
                         type="button"
                         onClick={() => toggleExpand(row.id)}
+                        aria-expanded={isExpanded}
+                        aria-label={`Lihat ${tasks.length} tugas ${row.profile?.full_name || "Pegawai"} tanggal ${row.date}`}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-subtle border border-border text-ink"
                       >
                         <ListTodo className="h-3.5 w-3.5 text-accent" />

@@ -18,6 +18,11 @@ import {
   clockInAction,
   clockOutAction,
 } from "@/actions/attendance";
+import {
+  formatDateIndo,
+  getJakartaCurrentTime,
+  getJakartaTodayDate,
+} from "@/lib/date";
 import type { Attendance } from "@/types/database";
 
 type AttendanceState = "NOT_CHECKED_IN" | "CHECKED_IN" | "COMPLETED";
@@ -29,22 +34,8 @@ export default function AttendancePage() {
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setCurrentTime(
-        now.toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        })
-      );
-      setCurrentDate(
-        now.toLocaleDateString("id-ID", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })
-      );
+      setCurrentTime(getJakartaCurrentTime(now));
+      setCurrentDate(formatDateIndo(getJakartaTodayDate(now)));
     };
 
     updateTime();
@@ -163,6 +154,7 @@ export default function AttendancePage() {
     if (!isoString) return "-";
     const date = new Date(isoString);
     return date.toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Jakarta",
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -350,8 +342,11 @@ export default function AttendancePage() {
       </section>
 
       {actionError && (
-        <div className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2 text-signal-danger text-xs font-medium">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2 text-signal-danger text-xs font-medium"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="leading-relaxed">{actionError}</span>
         </div>
       )}
@@ -380,7 +375,7 @@ export default function AttendancePage() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Contoh: Bekerja di Divisi Tech, Lantai 3..."
-                  className="w-full text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  className="w-full field-sizing-content min-h-[4.5rem] max-h-[12rem] resize-y text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -468,7 +463,7 @@ export default function AttendancePage() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Ringkasan pekerjaan yang selesai hari ini..."
-                  className="w-full text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  className="w-full field-sizing-content min-h-[4.5rem] max-h-[12rem] resize-y text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 

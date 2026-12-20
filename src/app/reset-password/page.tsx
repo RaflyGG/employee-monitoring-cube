@@ -72,14 +72,21 @@ export default function ResetPasswordPage() {
         </div>
 
         {state?.error && (
-          <div className="mb-5 p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2.5 text-signal-danger text-xs font-medium">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div
+            role="alert"
+            className="mb-5 p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2.5 text-signal-danger text-xs font-medium"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span className="leading-relaxed">{state.error}</span>
           </div>
         )}
 
         {state?.success ? (
-          <div className="p-5 rounded-lg bg-signal-ok-bg border border-signal-ok-border flex flex-col items-center text-center gap-3">
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-5 rounded-lg bg-signal-ok-bg border border-signal-ok-border flex flex-col items-center text-center gap-3"
+          >
             <div className="h-10 w-10 rounded-full bg-surface border border-signal-ok-border flex items-center justify-center text-signal-ok">
               <CheckCircle2 className="h-5 w-5" />
             </div>
@@ -117,7 +124,8 @@ export default function ResetPasswordPage() {
                   minLength={6}
                   placeholder="Minimal 6 karakter"
                   autoComplete="new-password"
-                  className="w-full text-sm h-11 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  enterKeyHint="next"
+                  className="w-full text-sm h-11 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
                 <button
                   type="button"
@@ -150,7 +158,8 @@ export default function ResetPasswordPage() {
                   minLength={6}
                   placeholder="Ulangi kata sandi baru"
                   autoComplete="new-password"
-                  className="w-full text-sm h-11 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  enterKeyHint="done"
+                  className="w-full text-sm h-11 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
                 <button
                   type="button"

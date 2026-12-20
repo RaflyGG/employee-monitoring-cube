@@ -178,7 +178,7 @@ export default function AktivitasPage() {
 
   const sortedTasks = useMemo(() => {
     const dir = severitySort === "desc" ? 1 : -1;
-    return [...tasks].sort((a, b) => {
+    return tasks.toSorted((a, b) => {
       const statusDiff =
         Number(a.status === "COMPLETED") - Number(b.status === "COMPLETED");
       if (statusDiff !== 0) return statusDiff;
@@ -223,8 +223,11 @@ export default function AktivitasPage() {
       </div>
 
       {actionError && (
-        <div className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2 text-signal-danger text-xs font-medium">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2 text-signal-danger text-xs font-medium"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="leading-relaxed">{actionError}</span>
         </div>
       )}
@@ -285,11 +288,7 @@ export default function AktivitasPage() {
 
               <textarea
                 id="new-task-desc"
-                rows={
-                  taskInput.includes("\n")
-                    ? Math.min(6, Math.max(3, taskInput.split("\n").length))
-                    : 2
-                }
+                rows={2}
                 value={taskInput}
                 onChange={(e) => setTaskInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -302,7 +301,7 @@ export default function AktivitasPage() {
                   "Ketik tugas atau paste list .md (level: [c], [h], [m], [l]):\n- [ ] [h] Integrasi halaman laporan\n- [x] [m] Fix bug login"
                 }
                 required
-                className="w-full text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                className="w-full field-sizing-content min-h-[4.5rem] max-h-[14rem] resize-y text-sm p-3 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
               />
 
               {isOverLimit ? (
@@ -338,15 +337,19 @@ export default function AktivitasPage() {
 
               <div className="flex items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-1.5 text-xs">
-                  <span className="text-[11px] text-ink-secondary font-medium">
+                  <label
+                    htmlFor="new-task-status"
+                    className="text-[11px] text-ink-secondary font-medium"
+                  >
                     Status:
-                  </span>
+                  </label>
                   <select
+                    id="new-task-status"
                     value={selectedStatus}
                     onChange={(e) =>
                       setSelectedStatus(e.target.value as TaskStatus)
                     }
-                    className="text-xs font-medium h-8 px-2 border border-border rounded-lg bg-canvas text-ink focus:outline-none focus:border-accent"
+                    className="text-xs font-medium h-8 px-2 border border-border rounded-lg bg-canvas text-ink focus:border-accent"
                   >
                     <option value="IN_PROGRESS">Dalam Proses</option>
                     <option value="COMPLETED">Selesai</option>

@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { getAdminAttendanceReport } from "@/actions/admin";
 import { getJakartaTodayDate } from "@/lib/date";
 import { AttendanceReportView } from "@/components/admin/AttendanceReportView";
+
+export const metadata: Metadata = {
+  title: "Rekap & Export Presensi",
+};
 
 export default async function AdminReportPage() {
   const today = getJakartaTodayDate();

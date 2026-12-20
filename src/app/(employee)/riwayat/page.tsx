@@ -11,6 +11,12 @@ import {
   ListTodo,
 } from "lucide-react";
 import { getAttendanceHistory } from "@/actions/attendance";
+import {
+  calculateDurationLabel,
+  formatDateIndo,
+  formatTimeWIB,
+  getJakartaTodayDate,
+} from "@/lib/date";
 import { parseTaskSeverity } from "@/lib/markdown-tasks";
 import { getSeverityStyle } from "@/components/common/TaskSeverityBadge";
 import type { Attendance } from "@/types/database";
@@ -61,47 +67,7 @@ export default function RiwayatPage() {
     });
   }, [loadHistory]);
 
-  const formatDateIndo = (dateStr: string) => {
-    try {
-      const [year, month, day] = dateStr.split("-").map(Number);
-      const date = new Date(year, month - 1, day);
-      return date.toLocaleDateString("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const formatTimeStr = (isoString?: string | null) => {
-    if (!isoString) return "-";
-    try {
-      const date = new Date(isoString);
-      return `${date.toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      })} WIB`;
-    } catch {
-      return "-";
-    }
-  };
-
-  const getDuration = (clockIn?: string | null, clockOut?: string | null) => {
-    if (!clockIn || !clockOut) return "Berlangsung";
-    const start = new Date(clockIn).getTime();
-    const end = new Date(clockOut).getTime();
-    const diffMs = Math.max(0, end - start);
-    const totalMinutes = Math.floor(diffMs / (1000 * 60));
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return `${hours}j ${minutes}m`;
-  };
-
-  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const currentMonthPrefix = getJakartaTodayDate().slice(0, 7);
   const filteredHistory =
     filterMode === "this_month"
       ? history.filter((item) => item.date.startsWith(currentMonthPrefix))
@@ -278,7 +244,7 @@ export default function RiwayatPage() {
                       Jam Masuk
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-ink text-[11px]">
-                      {formatTimeStr(item.clock_in)}
+                      {formatTimeWIB(item.clock_in)}
                     </span>
                   </div>
                   <div>
@@ -287,7 +253,7 @@ export default function RiwayatPage() {
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-ink text-[11px]">
                       {isCompleted
-                        ? formatTimeStr(item.clock_out)
+                        ? formatTimeWIB(item.clock_out)
                         : "Belum Pulang"}
                     </span>
                   </div>
@@ -300,7 +266,9 @@ export default function RiwayatPage() {
                         isCompleted ? "text-accent" : "text-signal-warn"
                       }`}
                     >
-                      {getDuration(item.clock_in, item.clock_out)}
+                      {isCompleted
+                        ? calculateDurationLabel(item.clock_in, item.clock_out)
+                        : "Berlangsung"}
                     </span>
                   </div>
                 </div>
@@ -316,6 +284,7 @@ export default function RiwayatPage() {
                   <button
                     type="button"
                     onClick={() => toggleExpand(item.id)}
+                    aria-expanded={isExpanded}
                     className="w-full flex items-center justify-between text-xs py-0.5 text-ink-secondary hover:text-ink transition-colors"
                   >
                     <div className="flex items-center gap-1.5">

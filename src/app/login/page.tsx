@@ -217,8 +217,11 @@ export default function LoginPage() {
 
           {/* Error Alert */}
           {activeError && (
-            <div className="mb-5 p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2.5 text-signal-danger text-xs font-medium">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="mb-5 p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border flex items-start gap-2.5 text-signal-danger text-xs font-medium"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span className="leading-relaxed">{activeError}</span>
             </div>
           )}
@@ -227,7 +230,11 @@ export default function LoginPage() {
           {mode === "register" &&
             registerState?.success &&
             registerState?.message && (
-              <div className="mb-5 p-3.5 rounded-lg bg-signal-ok-bg border border-signal-ok-border flex flex-col gap-2 text-signal-ok text-xs">
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-5 p-3.5 rounded-lg bg-signal-ok-bg border border-signal-ok-border flex flex-col gap-2 text-signal-ok text-xs"
+              >
                 <span className="font-semibold leading-relaxed">
                   {registerState.message}
                 </span>
@@ -243,7 +250,11 @@ export default function LoginPage() {
 
           {/* Success Alert (Forgot Password) */}
           {mode === "forgot" && forgotState?.success && forgotState?.message && (
-            <div className="mb-5 p-3.5 rounded-lg bg-signal-ok-bg border border-signal-ok-border flex flex-col gap-2 text-signal-ok text-xs">
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-5 p-3.5 rounded-lg bg-signal-ok-bg border border-signal-ok-border flex flex-col gap-2 text-signal-ok text-xs"
+            >
               <span className="font-semibold leading-relaxed">
                 {forgotState.message}
               </span>
@@ -286,7 +297,9 @@ export default function LoginPage() {
                   required
                   placeholder="nama@perusahaan.com"
                   autoComplete="email"
-                  className="w-full text-sm h-11 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  spellCheck={false}
+                  enterKeyHint="send"
+                  className="w-full text-sm h-11 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -320,8 +333,10 @@ export default function LoginPage() {
                   type="email"
                   required
                   placeholder="nama@perusahaan.com"
-                  autoComplete="email"
-                  className="w-full text-sm h-11 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  autoComplete="username"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  className="w-full text-sm h-11 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -352,7 +367,8 @@ export default function LoginPage() {
                     required
                     placeholder="Masukkan kata sandi"
                     autoComplete="current-password"
-                    className="w-full text-sm h-11 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                    enterKeyHint="done"
+                    className="w-full text-sm h-11 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                   />
                   <button
                     type="button"
@@ -402,8 +418,10 @@ export default function LoginPage() {
                   name="full_name"
                   type="text"
                   required
+                  autoComplete="name"
+                  enterKeyHint="next"
                   placeholder="Contoh: Budi Santoso"
-                  className="w-full text-sm h-10 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  className="w-full text-sm h-10 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -419,8 +437,11 @@ export default function LoginPage() {
                   name="employee_id"
                   type="text"
                   required
+                  spellCheck={false}
+                  autoCapitalize="characters"
+                  enterKeyHint="next"
                   placeholder="Contoh: EMP-001"
-                  className="w-full text-sm h-10 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted font-mono transition-colors"
+                  className="w-full text-sm h-10 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted font-mono transition-colors"
                 />
               </div>
 
@@ -436,8 +457,11 @@ export default function LoginPage() {
                   name="email"
                   type="email"
                   required
+                  autoComplete="username"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   placeholder="nama@perusahaan.com"
-                  className="w-full text-sm h-10 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                  className="w-full text-sm h-10 px-3.5 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                 />
               </div>
 
@@ -455,8 +479,10 @@ export default function LoginPage() {
                     type={showPassword ? "text" : "password"}
                     required
                     minLength={6}
+                    autoComplete="new-password"
+                    enterKeyHint="done"
                     placeholder="Minimal 6 karakter"
-                    className="w-full text-sm h-10 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:outline-none focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
+                    className="w-full text-sm h-10 px-3.5 pr-11 border border-border rounded-lg bg-canvas focus:bg-surface focus:border-accent text-ink placeholder:text-ink-muted transition-colors"
                   />
                   <button
                     type="button"

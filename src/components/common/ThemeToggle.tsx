@@ -3,10 +3,38 @@
 import { useEffect, useState } from "react";
 import { Sun, Moon } from "lucide-react";
 
+const STORAGE_KEY = "cube-theme";
+
+type ColorScheme = "light" | "dark";
+
 interface ThemeToggleProps {
   className?: string;
   showLabel?: boolean;
   variant?: "default" | "rail";
+}
+
+function getSystemScheme(): ColorScheme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function getStoredOverride(): ColorScheme | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === "dark" || stored === "light" ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function syncMetaColorScheme(override: ColorScheme | null) {
+  const meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="color-scheme"]'
+  );
+  if (meta) {
+    meta.content = override ?? "light dark";
+  }
 }
 
 export function ThemeToggle({
@@ -14,30 +42,57 @@ export function ThemeToggle({
   showLabel = false,
   variant = "default",
 }: ThemeToggleProps) {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [renderedScheme, setRenderedScheme] = useState<ColorScheme>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    queueMicrotask(() => {
-      const isDark = document.documentElement.classList.contains("dark");
-      setTheme(isDark ? "dark" : "light");
+    const syncState = () => {
+      const override = getStoredOverride();
+      syncMetaColorScheme(override);
+      setRenderedScheme(override ?? getSystemScheme());
       setMounted(true);
-    });
+    };
+
+    queueMicrotask(syncState);
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleMediaChange = () => {
+      if (!getStoredOverride()) {
+        setRenderedScheme(getSystemScheme());
+      }
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        syncState();
+      }
+    };
+
+    mediaQuery.addEventListener("change", handleMediaChange);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      mediaQuery.removeEventListener("change", handleMediaChange);
+      window.removeEventListener("storage", handleStorage);
+    };
   }, []);
 
   const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
+    const systemScheme = getSystemScheme();
+    const targetScheme: ColorScheme =
+      renderedScheme === "dark" ? "light" : "dark";
+    const nextOverride: ColorScheme | null =
+      targetScheme === systemScheme ? null : targetScheme;
+
+    setRenderedScheme(targetScheme);
+    syncMetaColorScheme(nextOverride);
+
     try {
-      localStorage.setItem("cube-theme", nextTheme);
+      if (nextOverride) {
+        localStorage.setItem(STORAGE_KEY, nextOverride);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
     } catch {
       // localStorage may fail in private mode
-    }
-
-    if (nextTheme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
     }
   };
 
@@ -50,7 +105,7 @@ export function ThemeToggle({
     );
   }
 
-  const isDark = theme === "dark";
+  const isDark = renderedScheme === "dark";
   const variantClass =
     variant === "rail"
       ? "border-rail-border bg-rail-surface text-rail-muted hover:text-rail-ink hover:bg-rail-hover"

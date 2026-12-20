@@ -183,6 +183,8 @@ export function OfficesManagerView({
 
       {feedback && (
         <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          aria-live={feedback.type === "error" ? "assertive" : "polite"}
           className={`p-3.5 rounded-lg border text-xs font-medium flex items-center gap-2 ${
             feedback.type === "success"
               ? "bg-signal-ok-bg border-signal-ok-border text-signal-ok"
@@ -190,9 +192,9 @@ export function OfficesManagerView({
           }`}
         >
           {feedback.type === "success" ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           <span>{feedback.message}</span>
         </div>
@@ -273,26 +275,34 @@ export function OfficesManagerView({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink mb-1.5">
+            <label
+              htmlFor="office-name"
+              className="block text-xs font-semibold text-ink mb-1.5"
+            >
               Nama Kantor
             </label>
             <input
+              id="office-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={!isHrAdmin}
               required
               placeholder="Kantor Utama Cube Studio"
-              className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-medium text-ink disabled:opacity-60 focus:bg-surface focus:outline-none focus:border-accent transition-colors"
+              className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-medium text-ink disabled:opacity-60 focus:bg-surface focus:border-accent transition-colors"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+              <label
+                htmlFor="office-lat"
+                className="block text-xs font-semibold text-ink mb-1.5"
+              >
                 Latitude
               </label>
               <input
+                id="office-lat"
                 type="number"
                 step="any"
                 value={latitude}
@@ -300,15 +310,19 @@ export function OfficesManagerView({
                 disabled={!isHrAdmin}
                 required
                 placeholder="-6.9703801"
-                className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-mono tabular-nums text-ink disabled:opacity-60 focus:bg-surface focus:outline-none focus:border-accent transition-colors"
+                className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-mono tabular-nums text-ink disabled:opacity-60 focus:bg-surface focus:border-accent transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+              <label
+                htmlFor="office-lng"
+                className="block text-xs font-semibold text-ink mb-1.5"
+              >
                 Longitude
               </label>
               <input
+                id="office-lng"
                 type="number"
                 step="any"
                 value={longitude}
@@ -316,15 +330,19 @@ export function OfficesManagerView({
                 disabled={!isHrAdmin}
                 required
                 placeholder="107.6302057"
-                className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-mono tabular-nums text-ink disabled:opacity-60 focus:bg-surface focus:outline-none focus:border-accent transition-colors"
+                className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-mono tabular-nums text-ink disabled:opacity-60 focus:bg-surface focus:border-accent transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+              <label
+                htmlFor="office-radius"
+                className="block text-xs font-semibold text-ink mb-1.5"
+              >
                 Radius Aman (Meter)
               </label>
               <input
+                id="office-radius"
                 type="number"
                 min={10}
                 step={10}
@@ -332,42 +350,50 @@ export function OfficesManagerView({
                 onChange={(e) => setRadiusMeters(e.target.value)}
                 disabled={!isHrAdmin}
                 required
-                className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-mono tabular-nums text-ink disabled:opacity-60 focus:bg-surface focus:outline-none focus:border-accent transition-colors"
+                className="w-full px-3.5 h-10 rounded-lg bg-canvas border border-border text-sm font-mono tabular-nums text-ink disabled:opacity-60 focus:bg-surface focus:border-accent transition-colors"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+              <label
+                htmlFor="office-work-start"
+                className="block text-xs font-semibold text-ink mb-1.5"
+              >
                 Jam Masuk (Batas Tepat Waktu WIB)
               </label>
               <div className="flex items-center bg-canvas border border-border rounded-lg px-3.5 h-10">
-                <Clock className="h-4 w-4 text-accent mr-2 shrink-0" />
+                <Clock className="h-4 w-4 text-accent mr-2 shrink-0" aria-hidden="true" />
                 <input
+                  id="office-work-start"
                   type="time"
                   value={workStart}
                   onChange={(e) => setWorkStart(e.target.value)}
                   disabled={!isHrAdmin}
                   required
-                  className="w-full text-sm font-mono tabular-nums font-medium text-ink bg-transparent focus:outline-none"
+                  className="w-full text-sm font-mono tabular-nums font-medium text-ink bg-transparent"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+              <label
+                htmlFor="office-work-end"
+                className="block text-xs font-semibold text-ink mb-1.5"
+              >
                 Jam Pulang (WIB)
               </label>
               <div className="flex items-center bg-canvas border border-border rounded-lg px-3.5 h-10">
-                <Clock className="h-4 w-4 text-ink-muted mr-2 shrink-0" />
+                <Clock className="h-4 w-4 text-ink-muted mr-2 shrink-0" aria-hidden="true" />
                 <input
+                  id="office-work-end"
                   type="time"
                   value={workEnd}
                   onChange={(e) => setWorkEnd(e.target.value)}
                   disabled={!isHrAdmin}
                   required
-                  className="w-full text-sm font-mono tabular-nums font-medium text-ink bg-transparent focus:outline-none"
+                  className="w-full text-sm font-mono tabular-nums font-medium text-ink bg-transparent"
                 />
               </div>
             </div>

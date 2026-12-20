@@ -104,13 +104,18 @@ export function TeamPresenceView({
 
       {/* Search */}
       <div className="relative">
-        <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+        <label htmlFor="team-search" className="sr-only">
+          Cari rekan kerja
+        </label>
+        <Search className="h-3.5 w-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
         <input
-          type="text"
+          id="team-search"
+          type="search"
+          enterKeyHint="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Cari nama atau divisi rekan..."
-          className="w-full pl-9 pr-3 h-10 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
+          className="w-full pl-9 pr-3 h-10 text-xs bg-surface border border-border rounded-lg text-ink placeholder:text-ink-muted focus:border-accent transition-colors"
         />
       </div>
 
@@ -152,7 +157,10 @@ export function TeamPresenceView({
       </div>
 
       {data.error && (
-        <div className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger">
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-signal-danger-bg border border-signal-danger-border text-xs font-medium text-signal-danger"
+        >
           {data.error}
         </div>
       )}

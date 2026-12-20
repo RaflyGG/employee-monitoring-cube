@@ -1,103 +1,66 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* Primary Light Theme — CUBE Brand Palette (Navy, Orange, Gold, Sage-Ivory) */
+/* CUBE Brand Palette — Adaptive Light & Dark via color-scheme + light-dark() */
 :root {
-  --canvas: #f6f8f1;
-  --surface: #ffffff;
-  --surface-subtle: #ecefe5;
-  --surface-hover: #e2e6d9;
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f6f8f1, #0b0e17);
+  --surface: light-dark(#ffffff, #141926);
+  --surface-subtle: light-dark(#ecefe5, #1b2234);
+  --surface-hover: light-dark(#e2e6d9, #232b42);
 
   /* Committed CUBE Navy Shell Rail */
-  --rail: #060057;
-  --rail-surface: #0e086e;
-  --rail-hover: #171082;
-  --rail-border: rgba(255, 255, 255, 0.12);
+  --rail: light-dark(#060057, #070a12);
+  --rail-surface: light-dark(#0e086e, #141926);
+  --rail-hover: light-dark(#171082, #1b2234);
+  --rail-border: light-dark(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.1));
   --rail-ink: #f6f8f1;
-  --rail-muted: #b6badd;
+  --rail-muted: light-dark(#b6badd, #98a1b8);
 
   /* Typography & Hairline Rules */
-  --ink: #060057;
-  --ink-secondary: #464378;
-  --ink-muted: #686691;
-  --border: rgba(6, 0, 87, 0.14);
-  --border-subtle: rgba(6, 0, 87, 0.08);
+  --ink: light-dark(#060057, #f6f8f1);
+  --ink-secondary: light-dark(#464378, #a7b0c4);
+  --ink-muted: light-dark(#686691, #7c859e);
+  --border: light-dark(rgba(6, 0, 87, 0.14), rgba(255, 255, 255, 0.12));
+  --border-subtle: light-dark(rgba(6, 0, 87, 0.08), rgba(255, 255, 255, 0.07));
 
   /* Operational Accents (CUBE Orange) */
-  --accent: #d74d0d;
-  --accent-hover: #b83e08;
+  --accent: light-dark(#d74d0d, #ff6b2b);
+  --accent-hover: light-dark(#b83e08, #e05517);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(215, 77, 13, 0.1);
-  --accent-border: rgba(215, 77, 13, 0.28);
+  --accent-soft: light-dark(rgba(215, 77, 13, 0.1), rgba(255, 107, 43, 0.15));
+  --accent-border: light-dark(rgba(215, 77, 13, 0.28), rgba(255, 107, 43, 0.35));
 
   /* Semantic Operational Signals */
-  --signal-ok: #15803d;
-  --signal-ok-bg: #ecfdf5;
-  --signal-ok-border: #bbf7d0;
+  --signal-ok: light-dark(#15803d, #34d399);
+  --signal-ok-bg: light-dark(#ecfdf5, rgba(16, 185, 129, 0.14));
+  --signal-ok-border: light-dark(#bbf7d0, rgba(16, 185, 129, 0.3));
 
-  --signal-warn: #8f6a00;
-  --signal-warn-bg: rgba(233, 181, 1, 0.18);
-  --signal-warn-border: rgba(233, 181, 1, 0.5);
+  --signal-warn: light-dark(#8f6a00, #fcd34d);
+  --signal-warn-bg: light-dark(rgba(233, 181, 1, 0.18), rgba(233, 181, 1, 0.15));
+  --signal-warn-border: light-dark(rgba(233, 181, 1, 0.5), rgba(233, 181, 1, 0.35));
 
-  --signal-danger: #c92121;
-  --signal-danger-bg: rgba(201, 33, 33, 0.1);
-  --signal-danger-border: rgba(201, 33, 33, 0.28);
+  --signal-danger: light-dark(#c92121, #ef4444);
+  --signal-danger-bg: light-dark(rgba(201, 33, 33, 0.1), rgba(239, 68, 68, 0.15));
+  --signal-danger-border: light-dark(rgba(201, 33, 33, 0.28), rgba(239, 68, 68, 0.32));
 
-  --signal-info: #0369a1;
-  --signal-info-bg: rgba(14, 165, 233, 0.1);
-  --signal-info-border: rgba(14, 165, 233, 0.26);
+  --signal-info: light-dark(#0369a1, #38bdf8);
+  --signal-info-bg: light-dark(rgba(14, 165, 233, 0.1), rgba(56, 189, 248, 0.14));
+  --signal-info-border: light-dark(rgba(14, 165, 233, 0.26), rgba(56, 189, 248, 0.3));
 
-  --focus-ring: #d74d0d;
-  --scrollbar-thumb: rgba(6, 0, 87, 0.18);
+  --focus-ring: light-dark(#d74d0d, #ff6b2b);
+  /* >= 3:1 contrast against canvas & track */
+  --scrollbar-thumb: light-dark(#6c6b8e, #8d96ad);
   --scrollbar-track: transparent;
 }
 
-/* Optional Dark Theme — CUBE Night Palette */
-.dark {
-  --canvas: #0b0e17;
-  --surface: #141926;
-  --surface-subtle: #1b2234;
-  --surface-hover: #232b42;
+/* Reflect <meta name="color-scheme"> manual override back into CSS cascade */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
 
-  --rail: #070a12;
-  --rail-surface: #141926;
-  --rail-hover: #1b2234;
-  --rail-border: rgba(255, 255, 255, 0.1);
-  --rail-ink: #f6f8f1;
-  --rail-muted: #98a1b8;
-
-  --ink: #f6f8f1;
-  --ink-secondary: #a7b0c4;
-  --ink-muted: #7c859e;
-  --border: rgba(255, 255, 255, 0.12);
-  --border-subtle: rgba(255, 255, 255, 0.07);
-
-  --accent: #ff6b2b;
-  --accent-hover: #e05517;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(255, 107, 43, 0.15);
-  --accent-border: rgba(255, 107, 43, 0.35);
-
-  --signal-ok: #34d399;
-  --signal-ok-bg: rgba(16, 185, 129, 0.14);
-  --signal-ok-border: rgba(16, 185, 129, 0.3);
-
-  --signal-warn: #fcd34d;
-  --signal-warn-bg: rgba(233, 181, 1, 0.15);
-  --signal-warn-border: rgba(233, 181, 1, 0.35);
-
-  --signal-danger: #ef4444;
-  --signal-danger-bg: rgba(239, 68, 68, 0.15);
-  --signal-danger-border: rgba(239, 68, 68, 0.32);
-
-  --signal-info: #38bdf8;
-  --signal-info-bg: rgba(56, 189, 248, 0.14);
-  --signal-info-border: rgba(56, 189, 248, 0.3);
-
-  --focus-ring: #ff6b2b;
-  --scrollbar-thumb: rgba(246, 248, 241, 0.18);
-  --scrollbar-track: transparent;
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -139,12 +102,7 @@
 
 html {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  scrollbar-width: thin;
-  color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
+  accent-color: var(--accent);
 }
 
 body {
@@ -152,6 +110,17 @@ body {
   color: var(--ink);
   caret-color: var(--accent);
   text-underline-offset: 3px;
+}
+
+/* Auto-sizing textarea progressive enhancement */
+.field-sizing-content {
+  field-sizing: content;
+  height: auto;
+}
+
+/* Post-interaction form validation feedback */
+:where(input:not([type="range"]), textarea, select):user-invalid {
+  border-color: var(--signal-danger);
 }
 
 /* Accessible keyboard focus indicator aligned with CUBE palette */

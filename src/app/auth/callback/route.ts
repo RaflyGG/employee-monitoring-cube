@@ -11,9 +11,12 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "email",
 ]);
 
-function getSafeNextPath(nextParam: string | null): string {
+function getSafeNextPath(
+  nextParam: string | null,
+  fallbackPath: string = "/"
+): string {
   if (!nextParam || !nextParam.startsWith("/") || nextParam.startsWith("//")) {
-    return "/";
+    return fallbackPath;
   }
   return nextParam;
 }
@@ -23,7 +26,9 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const typeParam = searchParams.get("type") as EmailOtpType | null;
-  const nextPath = getSafeNextPath(searchParams.get("next"));
+  const defaultNext =
+    typeParam === "recovery" ? "/reset-password?mode=recovery" : "/";
+  const nextPath = getSafeNextPath(searchParams.get("next"), defaultNext);
 
   const supabase = await createClient();
 
